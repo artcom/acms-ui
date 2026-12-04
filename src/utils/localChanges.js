@@ -2,7 +2,6 @@ import isEqual from "lodash/isEqual"
 import isPlainObject from "lodash/isPlainObject"
 import uniq from "lodash/uniq"
 import * as utils from "./index"
-import { getOwn } from "./merge"
 
 /*
   Lists the local changes of `mine` compared to `base` as `[{ path, before, after }]`.
@@ -29,7 +28,7 @@ function collectChanges(base, mine, path, changes) {
     )
 
     keys.forEach((key) =>
-      collectChanges(getOwn(base, key), getOwn(mine, key), [...path, key], changes),
+      collectChanges(utils.getOwn(base, key), utils.getOwn(mine, key), [...path, key], changes),
     )
   } else {
     changes.push({ path, before: base, after: mine })

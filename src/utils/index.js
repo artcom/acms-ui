@@ -11,16 +11,18 @@ export function isUntemplatedEntry(value) {
   return isPlainObject(value) && isUndefined(value.template)
 }
 
+// reads an own property only, so keys such as "constructor" or "__proto__" are not inherited
+export function getOwn(object, key) {
+  return Object.hasOwn(object, key) ? object[key] : undefined
+}
+
+export function findTemplate(id, templates) {
+  return getOwn(templates, id) || getOwn(templates, `${id}/index`)
+}
+
 export function getTemplate(id, templates) {
-  if (templates[id]) {
-    return { ...DEFAULT_TEMPLATE, ...templates[id] }
-  }
-
-  if (templates[`${id}/index`]) {
-    return { ...DEFAULT_TEMPLATE, ...templates[`${id}/index`] }
-  }
-
-  return DEFAULT_TEMPLATE
+  const template = findTemplate(id, templates)
+  return template ? { ...DEFAULT_TEMPLATE, ...template } : DEFAULT_TEMPLATE
 }
 
 export function createEntry(entry, templates) {

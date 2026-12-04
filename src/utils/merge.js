@@ -63,17 +63,15 @@ function mergeEntity(base, mine, theirs, path, context) {
 
 // walks an entity created only in mine against theirs' templates, keeping what they still allow
 function mergeCreatedEntity(mine, path, context) {
-  if (!isPlainObject(mine) || !hasTemplate(mine.template, context.templates)) {
+  if (
+    !isPlainObject(mine) ||
+    typeof mine.template !== "string" ||
+    !utils.findTemplate(mine.template, context.templates)
+  ) {
     return unmergeable(UNMERGEABLE_REASONS.templateChanged, undefined, path, context)
   }
 
   return mergeEntries({}, mine, { template: mine.template }, path, context)
-}
-
-// looks up a template like utils.getTemplate, but ignores inherited keys such as "constructor"
-function hasTemplate(id, templates) {
-  const has = (key) => templates != null && Object.hasOwn(templates, key) && Boolean(templates[key])
-  return has(id) || has(`${id}/index`)
 }
 
 function mergeEntries(base, mine, theirs, path, context) {
@@ -88,9 +86,9 @@ function mergeEntries(base, mine, theirs, path, context) {
         ? theirs.template
         : mergeEntry(
             fieldsById.get(key),
-            getOwn(base, key),
-            getOwn(mine, key),
-            getOwn(theirs, key),
+            utils.getOwn(base, key),
+            utils.getOwn(mine, key),
+            utils.getOwn(theirs, key),
             [...path, key],
             context,
           )
@@ -101,11 +99,6 @@ function mergeEntries(base, mine, theirs, path, context) {
   })
 
   return merged
-}
-
-// reads an own property only, so keys such as "constructor" or "__proto__" are not inherited
-export function getOwn(object, key) {
-  return Object.hasOwn(object, key) ? object[key] : undefined
 }
 
 // plain assignment would drop a "__proto__" key from JSON instead of creating an own property
@@ -157,9 +150,9 @@ function mergeLocalizedField(base, mine, theirs, path, context) {
 
   locales.forEach((locale) => {
     const value = mergeValue(
-      getOwn(baseLocales, locale),
-      getOwn(mine, locale),
-      getOwn(theirs, locale),
+      utils.getOwn(baseLocales, locale),
+      utils.getOwn(mine, locale),
+      utils.getOwn(theirs, locale),
       [...path, locale],
       context,
     )
