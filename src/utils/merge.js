@@ -35,7 +35,7 @@ function mergeEntity(base, mine, theirs, path, context) {
   }
 
   if (base === undefined && theirs === undefined) {
-    return mine
+    return mergeCreatedEntity(mine, path, context)
   }
 
   if (mine === undefined && isEqual(theirs, base)) {
@@ -59,6 +59,21 @@ function mergeEntity(base, mine, theirs, path, context) {
   }
 
   return mergeEntries(isPlainObject(base) ? base : {}, mine, theirs, path, context)
+}
+
+// walks an entity created only in mine against theirs' templates, keeping what they still allow
+function mergeCreatedEntity(mine, path, context) {
+  if (!isPlainObject(mine) || !hasTemplate(mine.template, context.templates)) {
+    return unmergeable(UNMERGEABLE_REASONS.templateChanged, undefined, path, context)
+  }
+
+  return mergeEntries({}, mine, { template: mine.template }, path, context)
+}
+
+// looks up a template like utils.getTemplate, but ignores inherited keys such as "constructor"
+function hasTemplate(id, templates) {
+  const has = (key) => templates != null && Object.hasOwn(templates, key) && Boolean(templates[key])
+  return has(id) || has(`${id}/index`)
 }
 
 function mergeEntries(base, mine, theirs, path, context) {

@@ -388,6 +388,74 @@ describe("mergeContent template checks", () => {
     )
   })
 
+  it("leaves out a field missing from theirs' template of an entity created only in mine", () => {
+    const base = tree()
+    const mine = tree({ alice: player(), bob: { template: "player", name: "Bob", age: 3 } })
+    const result = merge({ base, mine, theirs: base, templates: localTemplates })
+
+    expectUnmergeable(
+      result,
+      ["players", "bob", "age"],
+      UNMERGEABLE_REASONS.fieldNotInTemplate,
+      tree({ alice: player(), bob: { template: "player", name: "Bob" } }),
+    )
+    expect(result.conflicts).toEqual([])
+  })
+
+  it("leaves out an entity created only in mine with a template theirs no longer has", () => {
+    const base = tree()
+    const mine = tree({ alice: player(), bob: { template: "removed", name: "Bob" } })
+    const result = merge({ base, mine, theirs: base })
+
+    expectUnmergeable(result, ["players", "bob"], UNMERGEABLE_REASONS.templateChanged, base)
+    expect(result.merged.players).not.toHaveProperty("bob")
+  })
+
+  it.each(["constructor", "__proto__"])(
+    "leaves out an entity created only in mine with the inherited template key %s",
+    (template) => {
+      const base = tree()
+      const mine = tree({ alice: player(), bob: { template, name: "Bob" } })
+      const result = merge({ base, mine, theirs: base })
+
+      expectUnmergeable(result, ["players", "bob"], UNMERGEABLE_REASONS.templateChanged, base)
+      expect(result.merged.players).not.toHaveProperty("bob")
+    },
+  )
+
+  it("leaves out a nested child with a removed template of an entity created only in mine", () => {
+    const base = tree()
+    const mine = tree({
+      alice: player(),
+      bob: player({ name: "Bob", pet: { template: "removed", name: "Pet" } }),
+    })
+    const result = merge({ base, mine, theirs: base })
+
+    expectUnmergeable(
+      result,
+      ["players", "bob", "pet"],
+      UNMERGEABLE_REASONS.templateChanged,
+      tree({ alice: player(), bob: player({ name: "Bob" }) }),
+    )
+    expect(result.merged.players.bob).not.toHaveProperty("pet")
+  })
+
+  it("checks a nested child of an entity created only in mine against theirs' templates", () => {
+    const base = tree()
+    const pet = { template: "other", name: "Pet", age: 1 }
+    const mine = tree({ alice: player(), bob: player({ name: "Bob", pet }) })
+
+    expectUnmergeable(
+      merge({ base, mine, theirs: base }),
+      ["players", "bob", "pet", "age"],
+      UNMERGEABLE_REASONS.fieldNotInTemplate,
+      tree({
+        alice: player(),
+        bob: player({ name: "Bob", pet: { template: "other", name: "Pet" } }),
+      }),
+    )
+  })
+
   it("takes theirs when the template changed only in theirs", () => {
     const base = tree()
     const theirs = tree({ alice: { template: "other", name: "Alice" } })
