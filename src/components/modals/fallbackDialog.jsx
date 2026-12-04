@@ -17,7 +17,13 @@ export default function FallbackDialog() {
   const isVisible = mergeDialog?.type === "fallback"
 
   return (
-    <Modal size="xl" show={isVisible} onHide={() => dispatch(cancelMerge())}>
+    <Modal
+      size="xl"
+      show={isVisible}
+      backdrop="static"
+      keyboard={false}
+      onHide={() => dispatch(cancelMerge())}
+    >
       <Modal.Header closeButton>
         <Modal.Title>Changes can&apos;t be merged</Modal.Title>
       </Modal.Header>
@@ -52,6 +58,9 @@ export default function FallbackDialog() {
       </Modal.Body>
       <Modal.Footer>
         <ExportButtons json={isVisible ? mergeDialog.json : ""} />
+        <Button variant="secondary" onClick={() => dispatch(cancelMerge())}>
+          Close
+        </Button>
         <Button variant="info" onClick={() => window.location.reload()}>
           Reload
         </Button>
