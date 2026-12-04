@@ -325,7 +325,7 @@ describe("mergeContent template checks", () => {
 
   it.each([
     ["localized", "greeting", { en: "Hi", de: "Hallo" }, { en: "Hello", de: "Hallo" }],
-    ["geolocation", "position", { lat: 1, lng: 2 }, { lat: 3, lng: 2 }],
+    ["geolocation", "position", { lat: 1, long: 2 }, { lat: 3, long: 2 }],
   ])(
     "is unmergeable when mine edited a removed %s field, keeping theirs",
     (_, id, baseValue, mineValue) => {
@@ -342,6 +342,26 @@ describe("mergeContent template checks", () => {
       )
       expect(result.conflicts).toEqual([])
       expect(result.merged.players.alice[id]).toEqual(baseValue)
+    },
+  )
+
+  it.each([
+    ["plain", "age", 1, 2],
+    ["localized", "greeting", { en: "Hi", de: "Hallo" }, { en: "Hello", de: "Hallo" }],
+    ["geolocation", "position", { lat: 1, long: 2 }, { lat: 3, long: 2 }],
+  ])(
+    "merges an equal change of a removed %s field cleanly next to an unrelated edit in theirs",
+    (_, id, baseValue, changedValue) => {
+      const noField = { ...templates, player: { fields: [{ id: "name" }] } }
+      const entity = (name, value) => ({ template: "player", name, [id]: value })
+      const base = tree({ alice: entity("A", baseValue) })
+      const mine = tree({ alice: entity("A", changedValue) })
+      const theirs = tree({ alice: entity("Theirs", structuredClone(changedValue)) })
+
+      expectClean(
+        merge({ base, mine, theirs, templates: noField }),
+        tree({ alice: entity("Theirs", changedValue) }),
+      )
     },
   )
 
@@ -393,10 +413,12 @@ describe("mergeContent untemplated entries", () => {
     expectClean(merge({ base, mine: base, theirs }), theirs)
   })
 
-  it("accepts an equal change of an untemplated entry", () => {
+  it("accepts an equal change of an untemplated entry next to an unrelated edit in theirs", () => {
     const mine = { ...base, extra: { a: 9 } }
-    const theirs = { ...base, extra: { a: 9 } }
-    expectClean(merge({ base, mine, theirs }), mine)
+    const theirs = {
+      ...tree({ alice: player({ name: "Theirs" }) }, { extra: { a: 9 } }),
+    }
+    expectClean(merge({ base, mine, theirs }), theirs)
   })
 
   it("is unmergeable for disjoint edits of an untemplated entry, keeping theirs", () => {
@@ -434,16 +456,54 @@ describe("mergeContent no changes in mine", () => {
   })
 })
 
+describe("mergeContent __proto__ keys", () => {
+  it("keeps a __proto__ child of theirs as own key when mine changes another field", () => {
+    const text = (name) =>
+      `{"template":"root","title":"Title","players":{"template":"players",` +
+      `"alice":${JSON.stringify(player({ name }))},` +
+      `"__proto__":${JSON.stringify(player({ name: "Proto" }))}}}`
+
+    const base = tree()
+    const mine = tree({ alice: player({ name: "Mine" }) })
+    const theirs = JSON.parse(text("Alice"))
+    const result = merge({ base, mine, theirs })
+
+    expect(result.conflicts).toEqual([])
+    expect(result.unmergeable).toEqual([])
+    expect(Object.hasOwn(result.merged.players, "__proto__")).toBe(true)
+    expect(Object.getPrototypeOf(result.merged.players)).toBe(Object.prototype)
+    expect(Object.keys(result.merged.players)).toEqual(["template", "alice", "__proto__"])
+    expect(Object.getOwnPropertyDescriptor(result.merged.players, "__proto__").value.name).toBe(
+      "Proto",
+    )
+    expect(result.merged.players.alice.name).toBe("Mine")
+  })
+})
+
 describe("mergeContent immutability", () => {
-  it("does not mutate inputs or the result of earlier merges", () => {
+  it("does not mutate an earlier result when it is used as input of a second merge", () => {
     const base = tree()
     const mine = tree({ alice: player({ name: "Mine", greeting: { en: "Hi", de: "Hallo" } }) })
     const theirs = tree({ alice: player({ greeting: { en: "Hello", de: "Moin" } }) })
-    const result = merge({ base, mine, theirs })
+    const first = merge({ base, mine, theirs })
+    const snapshot = structuredClone(first.merged)
 
-    expect(result.merged).not.toBe(mine)
-    expect(result.merged).not.toBe(theirs)
-    expect(result.merged.players.alice.greeting).toEqual({ en: "Hi", de: "Moin" })
+    expect(first.merged).not.toBe(mine)
+    expect(first.merged).not.toBe(theirs)
+    expect(first.merged.players.alice.greeting).toEqual({ en: "Hi", de: "Moin" })
+
+    const newer = tree({ alice: player({ greeting: { en: "Hello", de: "Moin" }, tags: ["z"] }) })
+    const second = merge({
+      base: theirs,
+      mine: deepFreeze(first.merged),
+      theirs: newer,
+    })
+
+    expect(first.merged).toEqual(snapshot)
+    expectClean(
+      second,
+      tree({ alice: player({ name: "Mine", greeting: { en: "Hi", de: "Moin" }, tags: ["z"] }) }),
+    )
   })
 })
 
