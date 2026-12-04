@@ -5,7 +5,7 @@
 - Today `loadData` stores `acmsApi.defaultBranch` as `version` (`src/actions/data.js:44`), so PUT goes to `<branch>/<path>`.
 - Goal: store the `Git-Commit-Hash` as `version`; PUT on that commit.
 - No repo `CLAUDE.md` or `.claude/rules` in the worktree; the spec and existing style (no semicolons, double quotes) bind.
-- Plain JS, Node 18 (Dockerfile `node:18.12.1`), no tests yet.
+- Plain JS, Node 18, no tests yet.
 
 ## Acceptance criteria
 - AC1: load with header stores `version` equal to that hash, not the branch name.
@@ -53,9 +53,5 @@
 - 6. README: remove the "Save on top of the loaded commit" bullet under Future Improvements (`README.md:339`), add a short section on the `Git-Commit-Hash` requirement (and `SET_CORS_HEADERS=true` cross-origin).
 - 7. Run `npm test`, `npm run lint`, `npm run build`; check the diff for lint `--fix` side effects.
 
-## Risks and open questions
+## Risks
 - Risk: `npm run lint` uses `--fix`; commit only intended changes.
-- Risk: Docker `node:18.12.1` with Vite 7 is pre-existing (Vite 7 asks for Node 20.19+); vitest is only a dev tool, so the plan does not touch the Dockerfile.
-- Q: Remove the README "Future Improvements" bullet entirely (plan assumes yes) or reword it? The remaining merge and conflict work is #36 and #37.
-- Q: Pin vitest exactly or use `~3.2` (plan assumes `~3.2.x`)? The spec says "pin a 3.x line".
-- Q: Should the missing-header check also run when the hash is an empty string? The plan treats any falsy value as missing.
