@@ -16,8 +16,8 @@ export function loadData(acmsApi, acmsConfigPath) {
     try {
       const { data: config, version: commit } = await acmsApi.queryJson(acmsConfigPath)
 
-      // load everything from the same commit, falls back to the default branch if the API
-      // does not expose the commit hash
+      // load everything from the same commit, only falls back to the default branch if the API
+      // does not expose the commit hash (read-only then, saving needs the hash)
       const [{ data: unresolvedTemplates }, { data: originalContent }, { data: contentFiles }] =
         await Promise.all([
           acmsApi.queryFiles(config.templatesPath, commit),
@@ -41,7 +41,7 @@ export function loadData(acmsApi, acmsConfigPath) {
           changedContent,
           contentFiles,
           templates,
-          version: acmsApi.defaultBranch,
+          version: commit ?? null,
         },
       })
     } catch (error) {
