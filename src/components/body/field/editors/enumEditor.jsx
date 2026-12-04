@@ -1,26 +1,9 @@
-import startCase from "lodash/startCase"
-import { isString, isNumber, isBoolean, isEqual } from "lodash"
+import { isEqual } from "lodash"
+import { enumOptions } from "../../../../utils/enumOptions"
 import { StyledFormSelect } from "./styledForms"
 
 export default function EnumEditor({ field, onChange }) {
-  const values = field.values.map(({ value, name }, index) => {
-    if (!name) {
-      switch (true) {
-        case isString(value):
-          name = startCase(value)
-          break
-        case isNumber(value):
-        case isBoolean(value):
-          name = value.toString()
-          break
-        default:
-          name = index.toString()
-          break
-      }
-    }
-
-    return { value, name }
-  })
+  const values = enumOptions(field.values)
 
   return (
     <StyledFormSelect

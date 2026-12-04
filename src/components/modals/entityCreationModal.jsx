@@ -14,6 +14,7 @@ import {
   updateEntityCreationTemplate,
 } from "../../actions/entity"
 import { selectNewEntity } from "../../selectors"
+import placeBelowHeader from "./placeBelowHeader"
 
 const StyledFormGroup = styled(Form.Group)`
   margin-top: 1rem;
@@ -26,6 +27,7 @@ export default function EntityCreationModal() {
 
   return (
     <Modal
+      onEnter={placeBelowHeader}
       onShow={() => inputField.current.focus()}
       show={newEntity.isVisible}
       onHide={() => dispatch(cancelEntityCreation())}
