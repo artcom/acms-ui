@@ -88,9 +88,9 @@ function mergeEntries(base, mine, theirs, path, context) {
         ? theirs.template
         : mergeEntry(
             fieldsById.get(key),
-            base[key],
-            mine[key],
-            theirs[key],
+            getOwn(base, key),
+            getOwn(mine, key),
+            getOwn(theirs, key),
             [...path, key],
             context,
           )
@@ -101,6 +101,11 @@ function mergeEntries(base, mine, theirs, path, context) {
   })
 
   return merged
+}
+
+// reads an own property only, so keys such as "constructor" or "__proto__" are not inherited
+export function getOwn(object, key) {
+  return Object.hasOwn(object, key) ? object[key] : undefined
 }
 
 // plain assignment would drop a "__proto__" key from JSON instead of creating an own property
@@ -152,9 +157,9 @@ function mergeLocalizedField(base, mine, theirs, path, context) {
 
   locales.forEach((locale) => {
     const value = mergeValue(
-      baseLocales[locale],
-      mine[locale],
-      theirs[locale],
+      getOwn(baseLocales, locale),
+      getOwn(mine, locale),
+      getOwn(theirs, locale),
       [...path, locale],
       context,
     )

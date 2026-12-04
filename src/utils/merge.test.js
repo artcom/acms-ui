@@ -296,6 +296,30 @@ describe("mergeContent created and deleted entities", () => {
   })
 })
 
+describe("mergeContent inherited keys as ids", () => {
+  const base = tree()
+
+  it.each(["constructor", "__proto__"])("adds a %s child created only in mine", (id) => {
+    const bob = player({ name: "Bob" })
+    const mine = tree({ alice: player(), [id]: bob })
+    const result = merge({ base, mine, theirs: base })
+
+    expect(result.conflicts).toEqual([])
+    expect(result.unmergeable).toEqual([])
+    expect(Object.getOwnPropertyDescriptor(result.merged.players, id).value).toEqual(bob)
+  })
+
+  it.each(["constructor", "__proto__"])("deletes a %s child deleted in mine", (id) => {
+    const withChild = tree({ alice: player(), [id]: player({ name: "Bob" }) })
+    const result = merge({ base: withChild, mine: base, theirs: withChild })
+
+    expect(result.conflicts).toEqual([])
+    expect(result.unmergeable).toEqual([])
+    expect(Object.hasOwn(result.merged.players, id)).toBe(false)
+    expect(Object.keys(result.merged.players)).toEqual(["template", "alice"])
+  })
+})
+
 describe("mergeContent template checks", () => {
   const localTemplates = { ...templates, player: { fields: [{ id: "name" }] } }
 

@@ -97,6 +97,20 @@ describe("listLocalChanges", () => {
     expect(result).toHaveLength(1)
   })
 
+  it.each(["constructor", "__proto__"])("reports a created %s child", (id) => {
+    const bob = player({ name: "Bob" })
+    const mine = tree({ alice: player(), [id]: bob })
+
+    expect(list(tree(), mine)).toEqual([{ path: ["players", id], before: undefined, after: bob }])
+  })
+
+  it.each(["constructor", "__proto__"])("reports a deleted %s child", (id) => {
+    const bob = player({ name: "Bob" })
+    const base = tree({ alice: player(), [id]: bob })
+
+    expect(list(base, tree())).toEqual([{ path: ["players", id], before: bob, after: undefined }])
+  })
+
   it("reports an untemplated entry as one whole value", () => {
     const base = tree(undefined, { extra: { a: 1, b: 2 } })
     const mine = tree(undefined, { extra: { a: 1, b: 3 } })
