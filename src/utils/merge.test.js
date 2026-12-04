@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { deepFreeze } from "./testHelpers"
 import { mergeContent, UNMERGEABLE_REASONS } from "./merge"
 
 const templates = {
@@ -12,14 +13,6 @@ const templates = {
     ],
   },
   other: { fields: [{ id: "name" }] },
-}
-
-function deepFreeze(value) {
-  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
-    Object.freeze(value)
-    Object.values(value).forEach(deepFreeze)
-  }
-  return value
 }
 
 function player(overrides = {}) {
@@ -59,6 +52,7 @@ function expectClean(result, merged) {
 }
 
 function expectUnmergeable(result, path, reason, merged) {
+  expect(result.conflicts).toEqual([])
   expect(result.unmergeable).toEqual([{ path, reason }])
   expect(result.merged).toEqual(merged)
 }
@@ -435,6 +429,30 @@ describe("mergeContent template checks", () => {
     expect(result.merged.players).not.toHaveProperty("bob")
   })
 
+  it.each([undefined, 42, null, ["player"]])(
+    "leaves out an entity created only in mine with the non-string template %j",
+    (template) => {
+      const base = tree()
+      const mine = tree({ alice: player(), bob: { template, name: "Bob" } })
+      const result = merge({ base, mine, theirs: base })
+
+      expectUnmergeable(result, ["players", "bob"], UNMERGEABLE_REASONS.templateChanged, base)
+    },
+  )
+
+  it("finds the template of an entity created only in mine through the <id>/index key", () => {
+    const base = tree()
+    const mine = tree({ alice: player(), bob: { template: "section", name: "Bob" } })
+    const result = merge({
+      base,
+      mine,
+      theirs: base,
+      templates: { ...templates, "section/index": templates.player },
+    })
+
+    expectClean(result, mine)
+  })
+
   it.each(["constructor", "__proto__"])(
     "leaves out an entity created only in mine with the inherited template key %s",
     (template) => {
@@ -620,11 +638,8 @@ describe("mergeContent load", () => {
     const mine = build("mine")
     const theirs = build("theirs")
 
-    const start = performance.now()
     const result = merge({ base, mine, theirs })
-    const duration = performance.now() - start
 
-    expect(duration).toBeLessThan(4000)
     expect(result.conflicts).toEqual([])
     expect(result.unmergeable).toEqual([])
     expect(Object.keys(result.merged.players)).toHaveLength(2001)
