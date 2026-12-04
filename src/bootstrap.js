@@ -5,7 +5,12 @@ export default async () => {
   const response = await fetch("config.json")
 
   if (response.ok) {
-    const { acmsApiUri, acmsAssetsUri, acmsConfigPath, defaultBranch = "main" } = await response.json()
+    const {
+      acmsApiUri,
+      acmsAssetsUri,
+      acmsConfigPath,
+      defaultBranch = "main",
+    } = await response.json()
 
     const acmsApi = new AcmsApi(acmsApiUri, defaultBranch)
     const acmsAssets = new AcmsAssets(acmsAssetsUri)
