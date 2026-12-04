@@ -136,6 +136,17 @@ export function saveData(acmsApi, acmsConfigPath) {
     const contentPath = getContentPath(state)
     const originalFiles = getContentFiles(state)
 
+    if (!version) {
+      dispatch(
+        showError(
+          "Failed to save Data",
+          "Saving needs the commit hash of the loaded content. acms-api must send and expose the " +
+            "Git-Commit-Hash header; set SET_CORS_HEADERS=true if the UI runs on another origin.",
+        ),
+      )
+      return
+    }
+
     try {
       dispatch({ type: "START_SAVING" })
 
