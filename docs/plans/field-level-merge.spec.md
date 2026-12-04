@@ -20,7 +20,7 @@
 - Entity deleted on one side, subtree changed on the other → `unmergeable`.
 - Field changed in mine but missing from theirs' template → `unmergeable`.
 - Entity template differs between mine and theirs → `unmergeable`.
-- Untemplated entries are compared as whole values by the same field rules.
+- Untemplated entry unchanged in mine → theirs' value by the whole-value rules; changed in mine, whatever its shape → `unmergeable` (`fieldNotInTemplate`), theirs' value kept.
 - `listLocalChanges(base, mine)` → `[{ path, before, after }]`, one entry per changed field, created entity (`before` undefined) and deleted entity (`after` undefined).
 - Every rule and unmergeable case above has a Vitest unit test.
 
@@ -39,6 +39,7 @@
 - `path` is an array of keys from the content root (locale as last key for localized fields); `unmergeable` is `[{ path, reason }]`.
 - Templates come from `theirs` side resolution via `utils.getTemplate`, same pipeline as `loadData`.
 - Fields are the template's `fields`; every other key of an entity is a child, or an untemplated entry.
+- Untemplated entries are never edited by the UI, so any change to one in mine (plain objects such as localized or geolocation values included) is `unmergeable` rather than merged, so Save cannot write a hidden entry.
 - Prettier and ESLint rules of the repo apply.
 
 ### Touches
@@ -52,5 +53,5 @@
 - [acms-ui: src/actions/data.js](../../src/actions/data.js) – no caller yet → keeps working unchanged.
 
 ### Load
-- `mergeContent` – one walk over base, mine and theirs, O(entities + fields) with deep equality per value – runs once per Save only when the head moved; bounded by content tree size.
+- `mergeContent` – one walk over base, mine and theirs with a deep `isEqual` per entity level, O(size × depth) – fine for the shallow content trees; runs once per Save only when the head moved.
 - `listLocalChanges` – one walk over base and mine – bounded by content tree size, runs on dialog open or download.

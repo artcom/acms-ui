@@ -63,6 +63,7 @@ function mergeEntity(base, mine, theirs, path, context) {
 
 function mergeEntries(base, mine, theirs, path, context) {
   const { fields } = utils.getTemplate(theirs.template, context.templates)
+  const fieldsById = new Map(fields.map((field) => [field.id, field]))
   const keys = uniq([...Object.keys(theirs), ...Object.keys(mine), ...Object.keys(base)])
   const merged = {}
 
@@ -71,7 +72,7 @@ function mergeEntries(base, mine, theirs, path, context) {
       key === "template"
         ? theirs.template
         : mergeEntry(
-            fields.find(({ id }) => id === key),
+            fieldsById.get(key),
             base[key],
             mine[key],
             theirs[key],
@@ -102,10 +103,7 @@ function mergeEntry(field, base, mine, theirs, path, context) {
     return mergeEntity(base, mine, theirs, path, context)
   }
 
-  if (values.some(utils.isUntemplatedEntry)) {
-    return mergeValue(base, mine, theirs, path, context)
-  }
-
+  // the UI never edits untemplated entries, so a change by mine is not merged, whatever its shape
   if (isEqual(mine, base)) {
     return theirs
   }
@@ -119,15 +117,22 @@ function mergeLocalizedField(base, mine, theirs, path, context) {
     return resolved.value
   }
 
-  if (![base, mine, theirs].every(isPlainObject)) {
+  const baseLocales = base === undefined ? {} : base
+  if (![baseLocales, mine, theirs].every(isPlainObject)) {
     return conflict(mine, theirs, path, context)
   }
 
-  const locales = uniq([...Object.keys(theirs), ...Object.keys(mine), ...Object.keys(base)])
+  const locales = uniq([...Object.keys(theirs), ...Object.keys(mine), ...Object.keys(baseLocales)])
   const merged = {}
 
   locales.forEach((locale) => {
-    const value = mergeValue(base[locale], mine[locale], theirs[locale], [...path, locale], context)
+    const value = mergeValue(
+      baseLocales[locale],
+      mine[locale],
+      theirs[locale],
+      [...path, locale],
+      context,
+    )
 
     if (value !== undefined) {
       merged[locale] = value
