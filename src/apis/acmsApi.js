@@ -12,7 +12,9 @@ function getResponseMessage(response) {
   if (typeof data === "string") {
     return data
   }
-  return typeof data?.message === "string" ? data.message : ""
+  // acms-api answers errors as { error: <message> }
+  const message = data?.error ?? data?.message
+  return typeof message === "string" ? message : ""
 }
 
 export function isMergeConflict(error) {

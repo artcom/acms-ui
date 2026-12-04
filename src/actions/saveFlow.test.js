@@ -662,6 +662,7 @@ describe("merge before saving with the real AcmsApi", () => {
     it.each([
       ["a string", "Merge conflict: content changed"],
       ["a message object", { message: "Merge conflict: content changed" }],
+      ["an acms-api error body", { error: "Merge conflict\n\ncontent/a.json" }],
     ])("merges again from the new head (body is %s)", async (name, data) => {
       const { server, acmsApi, store } = await setupLoaded()
       await store.dispatch(setValue(["subtitle"], "Mine"))
