@@ -40,12 +40,13 @@ export default function ConflictDialog() {
   return (
     <Modal
       size="xl"
+      scrollable
       show={isVisible}
       onEnter={placeBelowHeader}
       onHide={() => dispatch(cancelMerge())}
     >
       <Modal.Header closeButton>
-        <Modal.Title>Someone else edited the same thing</Modal.Title>
+        <Modal.Title>Someone else edited the same fields</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         <p>Pick which version to keep for each item.</p>

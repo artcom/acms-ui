@@ -20,6 +20,7 @@ export default function FallbackDialog() {
   return (
     <Modal
       size="xl"
+      scrollable
       show={isVisible}
       backdrop="static"
       keyboard={false}
@@ -30,7 +31,12 @@ export default function FallbackDialog() {
         <Modal.Title>Your changes were not saved</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <p>These edits have no place to go any more. They are still on screen.</p>
+        <p>
+          These edits have no place to go any more.{" "}
+          {isVisible && mergeDialog.stored
+            ? "A copy is saved in this browser."
+            : "They are still on screen."}
+        </p>
         {isVisible && !mergeDialog.stored && (
           <Alert variant="warning">
             We couldn&apos;t keep a backup of your edits in this browser. Save or copy them now.

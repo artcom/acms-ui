@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatPath, truncateValue } from "./valuePreview"
+import { formatPath, isCodeValue, truncateValue } from "./valuePreview"
 
 describe("truncateValue", () => {
   it("keeps a short string as it is", () => {
@@ -42,9 +42,18 @@ describe("truncateValue", () => {
     expect(result.text).toHaveLength(201)
   })
 
-  it("shows numbers and booleans as JSON", () => {
+  it("shows numbers as they are and booleans as Yes and No", () => {
     expect(truncateValue(42).text).toBe("42")
-    expect(truncateValue(false).text).toBe("false")
+    expect(truncateValue(true).text).toBe("Yes")
+    expect(truncateValue(false).text).toBe("No")
+  })
+
+  it("shows a geolocation as a sentence", () => {
+    expect(truncateValue({ lat: 52.5, long: 13.4 }).text).toBe("Latitude 52.5, longitude 13.4")
+  })
+
+  it("keeps an object that only looks like a geolocation as JSON", () => {
+    expect(truncateValue({ lat: 1, long: 2, alt: 3 }).fullText).toContain('"alt": 3')
   })
 
   it("shows undefined as not set", () => {
@@ -53,6 +62,18 @@ describe("truncateValue", () => {
       fullText: "(not set)",
       isTruncated: false,
     })
+  })
+})
+
+describe("isCodeValue", () => {
+  it("is true only for JSON shaped values", () => {
+    expect(isCodeValue({ en: "Hi" })).toBe(true)
+    expect(isCodeValue(["a"])).toBe(true)
+    expect(isCodeValue({ lat: 1, long: 2 })).toBe(false)
+    expect(isCodeValue("text")).toBe(false)
+    expect(isCodeValue(1)).toBe(false)
+    expect(isCodeValue(null)).toBe(false)
+    expect(isCodeValue(undefined)).toBe(false)
   })
 })
 

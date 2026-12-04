@@ -526,7 +526,7 @@ describe("merge before saving with the real AcmsApi", () => {
       expect(store.getState().mergeDialog.reasons).toEqual(
         store
           .getState()
-          .mergeDialog.changes.map(() => "Deleted by one of you, edited by the other"),
+          .mergeDialog.changes.map(() => "Someone else deleted this, and you edited it"),
       )
     })
 

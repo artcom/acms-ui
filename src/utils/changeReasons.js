@@ -2,11 +2,12 @@ import { UNMERGEABLE_REASONS } from "./merge"
 
 const REASON_TEXT = {
   [UNMERGEABLE_REASONS.createdOnBothSides]: "Someone else created it too",
-  [UNMERGEABLE_REASONS.deletedAndChanged]: "Deleted by one of you, edited by the other",
   [UNMERGEABLE_REASONS.fieldNotInTemplate]: "This field no longer exists",
   [UNMERGEABLE_REASONS.templateChanged]: "Its type was changed by someone else",
 }
 
+export const REASON_DELETED_BY_THEM = "Someone else deleted this, and you edited it"
+export const REASON_DELETED_BY_ME = "You deleted this, and someone else edited it"
 export const REASON_DROPPED = "This value is no longer allowed"
 export const REASON_MOVED = "The content was moved to another place"
 export const REASON_FINE = "No problem on its own"
@@ -20,10 +21,14 @@ const isPrefix = (prefix, path) =>
   below its path and every change above it.
 */
 export function reasonsForUnmergeable(changes, unmergeable) {
-  return changes.map(({ path }) => {
+  return changes.map(({ path, after }) => {
     const hit = unmergeable.find(
       (entry) => isPrefix(entry.path, path) || isPrefix(path, entry.path),
     )
+    if (hit?.reason === UNMERGEABLE_REASONS.deletedAndChanged) {
+      // a change without a value after it is my deletion
+      return after === undefined ? REASON_DELETED_BY_ME : REASON_DELETED_BY_THEM
+    }
     return hit ? (REASON_TEXT[hit.reason] ?? REASON_FINE) : REASON_FINE
   })
 }

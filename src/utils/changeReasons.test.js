@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
+  REASON_DELETED_BY_ME,
+  REASON_DELETED_BY_THEM,
   REASON_DROPPED,
   REASON_FINE,
   REASON_MOVED,
@@ -19,9 +21,18 @@ describe("reasonsForUnmergeable", () => {
 
     expect(reasonsForUnmergeable([title, name, deep], unmergeable)).toEqual([
       REASON_FINE,
-      "Deleted by one of you, edited by the other",
-      "Deleted by one of you, edited by the other",
+      REASON_DELETED_BY_THEM,
+      REASON_DELETED_BY_THEM,
     ])
+  })
+
+  it("tells my deletion from theirs", () => {
+    const unmergeable = [{ path: ["a"], reason: UNMERGEABLE_REASONS.deletedAndChanged }]
+    const deleted = { path: ["a"], before: { name: "A" }, after: undefined }
+
+    expect(reasonsForUnmergeable([deleted], unmergeable)).toEqual([REASON_DELETED_BY_ME])
+    expect(REASON_DELETED_BY_ME).toBe("You deleted this, and someone else edited it")
+    expect(REASON_DELETED_BY_THEM).toBe("Someone else deleted this, and you edited it")
   })
 
   it("also covers a change above the entry", () => {
