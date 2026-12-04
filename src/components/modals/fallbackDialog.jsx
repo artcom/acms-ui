@@ -25,22 +25,24 @@ export default function FallbackDialog() {
       onHide={() => dispatch(cancelMerge())}
     >
       <Modal.Header closeButton>
-        <Modal.Title>Changes can&apos;t be merged</Modal.Title>
+        <Modal.Title>Your changes were not saved</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <p>Content was changed by someone else in a way that can&apos;t be merged</p>
+        <p>
+          Someone else changed this content, so your edits can&apos;t be combined with theirs. Your
+          edits are still on screen.
+        </p>
         {isVisible && !mergeDialog.stored && (
           <Alert variant="warning">
-            A copy of your changes could not be stored in this browser. Download or copy them before
-            reloading.
+            We couldn&apos;t keep a backup of your edits in this browser. Save or copy them now.
           </Alert>
         )}
         {isVisible && (
           <Table>
             <thead>
               <tr>
-                <th>Field</th>
-                <th>My value</th>
+                <th>Item</th>
+                <th>Your edit</th>
               </tr>
             </thead>
             <tbody>
@@ -59,10 +61,10 @@ export default function FallbackDialog() {
       <Modal.Footer>
         <ExportButtons json={isVisible ? mergeDialog.json : ""} />
         <Button variant="secondary" onClick={() => dispatch(cancelMerge())}>
-          Close
+          Back to editing
         </Button>
         <Button variant="info" onClick={() => window.location.reload()}>
-          Reload
+          Discard my edits and reload
         </Button>
       </Modal.Footer>
     </Modal>

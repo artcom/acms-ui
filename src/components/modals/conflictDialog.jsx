@@ -38,16 +38,16 @@ export default function ConflictDialog() {
   return (
     <Modal size="xl" show={isVisible} onHide={() => dispatch(cancelMerge())}>
       <Modal.Header closeButton>
-        <Modal.Title>Conflicting changes</Modal.Title>
+        <Modal.Title>Someone else edited the same thing</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <p>Someone else changed these fields too. Choose which value to keep for each one.</p>
+        <p>Pick which version to keep for each item.</p>
         <Table>
           <thead>
             <tr>
-              <th>Field</th>
-              <th>My value</th>
-              <th>Server value</th>
+              <th>Item</th>
+              <th>Yours</th>
+              <th>Theirs</th>
               <th>Keep</th>
             </tr>
           </thead>
@@ -67,7 +67,7 @@ export default function ConflictDialog() {
                       key={option}
                       type="radio"
                       name={`conflict-${index}`}
-                      label={option === "mine" ? "Mine" : "Server"}
+                      label={option === "mine" ? "Yours" : "Theirs"}
                       checked={choice === option}
                       onChange={() =>
                         dispatch({
@@ -86,14 +86,14 @@ export default function ConflictDialog() {
       <Modal.Footer>
         <ExportButtons json={json} />
         <Button variant="secondary" onClick={() => dispatch(cancelMerge())}>
-          Cancel
+          Back to editing
         </Button>
         <Button
           variant="info"
           disabled={!canApply}
           onClick={() => dispatch(applyMerge(context.acmsApi, acmsConfigPath))}
         >
-          Apply
+          Save
         </Button>
       </Modal.Footer>
     </Modal>

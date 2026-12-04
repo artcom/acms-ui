@@ -1,7 +1,7 @@
 import { useState } from "react"
 import Button from "react-bootstrap/Button"
 
-const COPY_LABELS = { idle: "Copy", copied: "Copied", failed: "Copy failed" }
+const COPY_LABELS = { idle: "Copy my edits", copied: "Copied", failed: "Copy failed" }
 
 // the list in the dialog always stays visible, a failing clipboard only changes the button label
 async function copyToClipboard(text) {
@@ -31,7 +31,7 @@ export default function ExportButtons({ json }) {
   return (
     <>
       <Button variant="outline-secondary" onClick={() => download(json, "my-changes.json")}>
-        Download my changes
+        Save my edits as file
       </Button>
       <Button
         variant="outline-secondary"
