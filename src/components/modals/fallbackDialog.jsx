@@ -9,6 +9,7 @@ import { cancelMerge } from "../../actions/data"
 import { getMergeDialog } from "../../selectors"
 import { formatPath } from "../../utils/valuePreview"
 import ExportButtons from "./exportButtons"
+import placeBelowHeader from "./placeBelowHeader"
 import ValuePreview from "./valuePreview"
 
 export default function FallbackDialog() {
@@ -22,6 +23,7 @@ export default function FallbackDialog() {
       show={isVisible}
       backdrop="static"
       keyboard={false}
+      onEnter={placeBelowHeader}
       onHide={() => dispatch(cancelMerge())}
     >
       <Modal.Header closeButton>

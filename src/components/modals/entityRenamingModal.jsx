@@ -11,6 +11,7 @@ import {
   updateEntityRenaming,
 } from "../../actions/entity"
 import { selectRenamedEntity } from "../../selectors"
+import placeBelowHeader from "./placeBelowHeader"
 
 export default function EntityRenamingModal() {
   const dispatch = useDispatch()
@@ -19,6 +20,7 @@ export default function EntityRenamingModal() {
 
   return (
     <Modal
+      onEnter={placeBelowHeader}
       onShow={() => inputField.current.focus()}
       show={renamedEntity.isVisible}
       onHide={() => dispatch(cancelEntityRenaming())}

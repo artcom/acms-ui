@@ -18,6 +18,7 @@ import {
 import { formatPath } from "../../utils/valuePreview"
 import { toExportJson } from "../../utils/unsavedChanges"
 import ExportButtons from "./exportButtons"
+import placeBelowHeader from "./placeBelowHeader"
 import ValuePreview from "./valuePreview"
 
 export default function ConflictDialog() {
@@ -36,7 +37,12 @@ export default function ConflictDialog() {
     : ""
 
   return (
-    <Modal size="xl" show={isVisible} onHide={() => dispatch(cancelMerge())}>
+    <Modal
+      size="xl"
+      show={isVisible}
+      onEnter={placeBelowHeader}
+      onHide={() => dispatch(cancelMerge())}
+    >
       <Modal.Header closeButton>
         <Modal.Title>Someone else edited the same thing</Modal.Title>
       </Modal.Header>
@@ -84,7 +90,7 @@ export default function ConflictDialog() {
         </Table>
       </Modal.Body>
       <Modal.Footer>
-        <ExportButtons json={json} />
+        <ExportButtons json={json} withCopy={false} />
         <Button variant="secondary" onClick={() => dispatch(cancelMerge())}>
           Back to editing
         </Button>

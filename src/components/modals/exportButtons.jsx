@@ -25,7 +25,7 @@ function download(json, filename) {
   setTimeout(() => URL.revokeObjectURL(url))
 }
 
-export default function ExportButtons({ json }) {
+export default function ExportButtons({ json, withCopy = true }) {
   const [copyState, setCopyState] = useState("idle")
 
   return (
@@ -33,12 +33,14 @@ export default function ExportButtons({ json }) {
       <Button variant="outline-secondary" onClick={() => download(json, "my-changes.json")}>
         Save my edits as file
       </Button>
-      <Button
-        variant="outline-secondary"
-        onClick={async () => setCopyState(await copyToClipboard(json))}
-      >
-        {COPY_LABELS[copyState]}
-      </Button>
+      {withCopy && (
+        <Button
+          variant="outline-secondary"
+          onClick={async () => setCopyState(await copyToClipboard(json))}
+        >
+          {COPY_LABELS[copyState]}
+        </Button>
+      )}
     </>
   )
 }
