@@ -1,7 +1,7 @@
 # Save against the loaded commit hash
 
 ### Intent
-- Saving in the UI writes on top of the commit the tab loaded, not on top of the current branch head (issue #35, part of acms-compose#1).
+- Saving in the UI writes on top of the commit the tab loaded, not on top of the current branch head (issue #35).
 - A stale tab can then no longer silently overwrite newer content; acms-api (v4) rejects or merges instead.
 
 ### Done when
@@ -31,6 +31,7 @@
 - [acms-ui: package.json](../../package.json) – `vitest` dev dependency and `test` script (lockfile too).
 - [acms-ui: eslint.config.js](../../eslint.config.js) – only if lint needs test globals.
 - acms-ui: `src/actions/data.test.js` (new) – unit tests for `loadData` and `saveData`.
+- acms-ui: `src/actions/saveFlow.test.js` (new) – save flow tests with the real `AcmsApi`.
 
 ### Affects
 - [acms-ui: src/reducers.js](../../src/reducers.js) – `version` reducer stores `payload.version` → keeps working unchanged (now null/undefined without a header).
