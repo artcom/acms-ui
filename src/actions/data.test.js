@@ -11,7 +11,9 @@ function createAcmsApi(commit = HASH) {
     path === "config" ? { data: config, version: configVersion } : { data: { template: "root" } },
   )
   const queryFiles = vi.fn(async () => ({ data: { root: {} } }))
-  return { defaultBranch: BRANCH, queryJson, queryFiles, save: vi.fn() }
+  // the head is still the loaded commit, so saving needs no merge
+  const queryHead = vi.fn(async () => ({ data: config, version: HASH }))
+  return { defaultBranch: BRANCH, queryJson, queryHead, queryFiles, save: vi.fn() }
 }
 
 function createStore(state = {}) {
