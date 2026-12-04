@@ -6,6 +6,7 @@ import Modal from "react-bootstrap/Modal"
 import Table from "react-bootstrap/Table"
 
 import { cancelMerge } from "../../actions/data"
+import { isBlockingReason } from "../../utils/changeReasons"
 import { getMergeDialog } from "../../selectors"
 import startCase from "lodash/startCase"
 import ExportButtons from "./exportButtons"
@@ -13,10 +14,20 @@ import PathHeading from "./pathHeading"
 import placeBelowHeader from "./placeBelowHeader"
 import ValuePreview from "./valuePreview"
 
+// the reason that stopped the save stands out, the others are muted
+function Reason({ reason }) {
+  return isBlockingReason(reason) ? (
+    <strong>{reason}</strong>
+  ) : (
+    <span className="text-muted">{reason}</span>
+  )
+}
+
 export default function FallbackDialog() {
   const dispatch = useDispatch()
   const mergeDialog = useSelector(getMergeDialog)
   const isVisible = mergeDialog?.type === "fallback"
+  const blockingCount = (mergeDialog?.reasons ?? []).filter(isBlockingReason).length
 
   return (
     <Modal
@@ -33,7 +44,8 @@ export default function FallbackDialog() {
       </Modal.Header>
       <Modal.Body>
         <p>
-          These edits have no place to go any more.{" "}
+          These edits have no place to go any more. Nothing was saved, because of the{" "}
+          {blockingCount === 1 ? "item" : "items"} marked below.{" "}
           {isVisible && mergeDialog.stored
             ? "A copy is saved in this browser."
             : "They are still on screen."}
@@ -63,7 +75,9 @@ export default function FallbackDialog() {
                   <td>
                     <ValuePreview value={after} field={mergeDialog.fields?.[index]} />
                   </td>
-                  <td>{mergeDialog.reasons?.[index]}</td>
+                  <td>
+                    <Reason reason={mergeDialog.reasons?.[index]} />
+                  </td>
                 </tr>
               ))}
             </tbody>

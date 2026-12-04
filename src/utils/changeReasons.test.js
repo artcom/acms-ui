@@ -4,6 +4,7 @@ import {
   REASON_DELETED_BY_THEM,
   REASON_DROPPED,
   REASON_FINE,
+  isBlockingReason,
   REASON_MOVED,
   reasonsForDropped,
   reasonsForMovedContent,
@@ -69,5 +70,15 @@ describe("reasonsForDropped", () => {
 describe("reasonsForMovedContent", () => {
   it("gives every change the same reason", () => {
     expect(reasonsForMovedContent([title, name])).toEqual([REASON_MOVED, REASON_MOVED])
+  })
+})
+
+describe("isBlockingReason", () => {
+  it("is false only for an edit that went down with another", () => {
+    expect(REASON_FINE).toBe("Not saved because of another item")
+    expect(isBlockingReason(REASON_FINE)).toBe(false)
+    expect(isBlockingReason(REASON_DROPPED)).toBe(true)
+    expect(isBlockingReason(REASON_MOVED)).toBe(true)
+    expect(isBlockingReason("Someone else created it too")).toBe(true)
   })
 })

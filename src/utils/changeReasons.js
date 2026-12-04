@@ -10,7 +10,7 @@ export const REASON_DELETED_BY_THEM = "Someone else deleted this, and you edited
 export const REASON_DELETED_BY_ME = "You deleted this, and someone else edited it"
 export const REASON_DROPPED = "This value is no longer allowed"
 export const REASON_MOVED = "The content was moved to another place"
-export const REASON_FINE = "No problem on its own"
+export const REASON_FINE = "Not saved because of another item"
 
 const isPrefix = (prefix, path) =>
   prefix.length <= path.length && prefix.every((k, i) => k === path[i])
@@ -41,3 +41,6 @@ export function reasonsForDropped(changes, dropped) {
 export function reasonsForMovedContent(changes) {
   return changes.map(() => REASON_MOVED)
 }
+
+// whether a reason names what stopped the save, not just an edit that went down with it
+export const isBlockingReason = (reason) => reason !== REASON_FINE
