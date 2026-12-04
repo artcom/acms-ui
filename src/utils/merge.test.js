@@ -42,12 +42,12 @@ function tree(players = { alice: player() }, rootFields = {}) {
 }
 
 // runs the merge on deep-frozen inputs and verifies that they are not changed
-function merge({ base, mine, theirs }) {
+function merge({ base, mine, theirs, templates: usedTemplates = templates }) {
   const inputs = { base, mine, theirs }
   const snapshots = structuredClone(inputs)
   deepFreeze(inputs)
-  deepFreeze(templates)
-  const result = mergeContent({ ...inputs, templates })
+  deepFreeze(usedTemplates)
+  const result = mergeContent({ ...inputs, templates: usedTemplates })
   expect(inputs).toEqual(snapshots)
   return result
 }
@@ -59,7 +59,6 @@ function expectClean(result, merged) {
 }
 
 function expectUnmergeable(result, path, reason, merged) {
-  expect(result.unmergeable.length).toBeGreaterThan(0)
   expect(result.unmergeable).toEqual([{ path, reason }])
   expect(result.merged).toEqual(merged)
 }
@@ -166,6 +165,19 @@ describe("mergeContent localized fields", () => {
     const mine = tree({ alice: player({ greeting: { en: "Hi", de: "Hallo" } }) })
     const theirs = tree({ alice: player({ greeting: { en: "Hi", de: "Hallo" } }) })
     expectClean(merge({ base, mine, theirs }), mine)
+  })
+
+  it("merges different locales added on each side when the base has no value", () => {
+    const { greeting, ...withoutGreeting } = player()
+    const base = tree({ alice: withoutGreeting })
+    const mine = tree({ alice: player({ greeting: { en: "Hi" } }) })
+    const theirs = tree({ alice: player({ greeting: { de: "Moin" } }) })
+
+    expect(greeting).toBeDefined()
+    expectClean(
+      merge({ base, mine, theirs }),
+      tree({ alice: player({ greeting: { en: "Hi", de: "Moin" } }) }),
+    )
   })
 
   it("falls back to a whole-value conflict when a side is not a plain object", () => {
@@ -285,18 +297,14 @@ describe("mergeContent created and deleted entities", () => {
 })
 
 describe("mergeContent template checks", () => {
+  const localTemplates = { ...templates, player: { fields: [{ id: "name" }] } }
+
   it("is unmergeable when mine changed a field missing from theirs' template", () => {
-    const localTemplates = { ...templates, player: { fields: [{ id: "name" }] } }
     const base = tree({ alice: { template: "player", name: "A", age: 1 } })
     const mine = tree({ alice: { template: "player", name: "A", age: 2 } })
     const theirs = tree({ alice: { template: "player", name: "A", age: 1 } })
-    const inputs = { base, mine, theirs }
-    const snapshots = structuredClone(inputs)
-    deepFreeze(inputs)
+    const result = merge({ base, mine, theirs, templates: localTemplates })
 
-    const result = mergeContent({ ...inputs, templates: localTemplates })
-
-    expect(inputs).toEqual(snapshots)
     expectUnmergeable(
       result,
       ["players", "alice", "age"],
@@ -307,15 +315,35 @@ describe("mergeContent template checks", () => {
   })
 
   it("takes theirs for a field missing from the template that mine did not change", () => {
-    const localTemplates = { ...templates, player: { fields: [{ id: "name" }] } }
     const base = tree({ alice: { template: "player", name: "A", age: 1 } })
     const mine = tree({ alice: { template: "player", name: "Mine", age: 1 } })
     const theirs = tree({ alice: { template: "player", name: "A", age: 5 } })
-
-    const result = mergeContent({ base, mine, theirs, templates: localTemplates })
+    const result = merge({ base, mine, theirs, templates: localTemplates })
 
     expectClean(result, tree({ alice: { template: "player", name: "Mine", age: 5 } }))
   })
+
+  it.each([
+    ["localized", "greeting", { en: "Hi", de: "Hallo" }, { en: "Hello", de: "Hallo" }],
+    ["geolocation", "position", { lat: 1, lng: 2 }, { lat: 3, lng: 2 }],
+  ])(
+    "is unmergeable when mine edited a removed %s field, keeping theirs",
+    (_, id, baseValue, mineValue) => {
+      const noField = { ...templates, player: { fields: [{ id: "name" }] } }
+      const base = tree({ alice: { template: "player", name: "A", [id]: baseValue } })
+      const mine = tree({ alice: { template: "player", name: "A", [id]: mineValue } })
+      const result = merge({ base, mine, theirs: base, templates: noField })
+
+      expectUnmergeable(
+        result,
+        ["players", "alice", id],
+        UNMERGEABLE_REASONS.fieldNotInTemplate,
+        base,
+      )
+      expect(result.conflicts).toEqual([])
+      expect(result.merged.players.alice[id]).toEqual(baseValue)
+    },
+  )
 
   it("is unmergeable when the template differs and mine changed that subtree", () => {
     const base = tree()
@@ -329,6 +357,17 @@ describe("mergeContent template checks", () => {
     )
   })
 
+  it("is unmergeable when mine changed the template and theirs equals base", () => {
+    const base = tree()
+    const mine = tree({ alice: { template: "other", name: "Alice" } })
+    expectUnmergeable(
+      merge({ base, mine, theirs: base }),
+      ["players", "alice"],
+      UNMERGEABLE_REASONS.templateChanged,
+      base,
+    )
+  })
+
   it("takes theirs when the template changed only in theirs", () => {
     const base = tree()
     const theirs = tree({ alice: { template: "other", name: "Alice" } })
@@ -339,9 +378,14 @@ describe("mergeContent template checks", () => {
 describe("mergeContent untemplated entries", () => {
   const base = tree({ alice: player() }, { extra: { a: 1, b: { c: 2 } } })
 
-  it("takes an untemplated entry changed only in mine", () => {
+  it("is unmergeable for an untemplated entry changed only in mine, keeping theirs", () => {
     const mine = { ...base, extra: { a: 2, b: { c: 2 } } }
-    expectClean(merge({ base, mine, theirs: base }), mine)
+    expectUnmergeable(
+      merge({ base, mine, theirs: base }),
+      ["extra"],
+      UNMERGEABLE_REASONS.fieldNotInTemplate,
+      base,
+    )
   })
 
   it("takes an untemplated entry changed only in theirs", () => {
@@ -355,20 +399,22 @@ describe("mergeContent untemplated entries", () => {
     expectClean(merge({ base, mine, theirs }), mine)
   })
 
-  it("compares an untemplated entry as a whole value, so disjoint edits conflict", () => {
+  it("is unmergeable for disjoint edits of an untemplated entry, keeping theirs", () => {
     const mine = { ...base, extra: { a: 2, b: { c: 2 } } }
     const theirs = { ...base, extra: { a: 1, b: { c: 3 } } }
     const result = merge({ base, mine, theirs })
 
-    expect(result.conflicts).toEqual([{ path: ["extra"], mine: mine.extra, theirs: theirs.extra }])
-    expect(result.unmergeable).toEqual([])
-    expect(result.merged).toEqual(theirs)
+    expectUnmergeable(result, ["extra"], UNMERGEABLE_REASONS.fieldNotInTemplate, theirs)
+    expect(result.conflicts).toEqual([])
   })
 
-  it("handles an untemplated entry created only in mine", () => {
+  it("is unmergeable for an untemplated entry created only in mine, leaving it out", () => {
     const withoutExtra = tree()
     const mine = { ...withoutExtra, extra: { a: 1 } }
-    expectClean(merge({ base: withoutExtra, mine, theirs: withoutExtra }), mine)
+    const result = merge({ base: withoutExtra, mine, theirs: withoutExtra })
+
+    expectUnmergeable(result, ["extra"], UNMERGEABLE_REASONS.fieldNotInTemplate, withoutExtra)
+    expect(result.merged).not.toHaveProperty("extra")
   })
 })
 
