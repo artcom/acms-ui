@@ -1,17 +1,18 @@
-import { useEffect, useState, useCallback, useRef } from "react"
+import { useEffect, useState, useRef } from "react"
 import Button from "react-bootstrap/Button"
 import { InputGroup, Form } from "react-bootstrap"
 
 import { useDispatch, useSelector } from "react-redux"
 
 import styled from "styled-components"
-import { debounce } from "lodash"
 import { StyledFormControl } from "./body/field/editors/styledForms"
 
 import { searchData } from "../actions/data"
 import { getSearch } from "../selectors"
 
 import { Search, XLg } from "react-bootstrap-icons"
+
+const SEARCH_DEBOUNCE_MS = 300
 
 const SearchButton = styled(Button)`
   padding: 10px 15px;
@@ -32,27 +33,22 @@ const SearchForm = () => {
   const [show, setShow] = useState(false)
   const [value, setValue] = useState(search)
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const debouncedSearch = useCallback(
-    debounce((v) => {
-      dispatch(searchData(v))
-    }, 300),
-    [],
-  )
-
-  useEffect(() => debouncedSearch(value), [debouncedSearch, value])
+  useEffect(() => {
+    const timeoutId = setTimeout(() => dispatch(searchData(value)), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timeoutId)
+  }, [dispatch, value])
 
   useEffect(() => {
     show && inputField.current.focus()
   }, [show, inputField])
 
-  useEffect(() => {
-    if (!show && value !== "") {
+  const toggleSearch = () => {
+    if (show) {
       setValue("")
       dispatch(searchData(""))
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch, show])
+    setShow(!show)
+  }
 
   const handleOnChange = (event) => {
     setValue(event.target.value)
@@ -78,7 +74,7 @@ const SearchForm = () => {
         <SearchButton
           variant="secondary"
           title={!show ? "Open Search" : "Close Search"}
-          onClick={() => setShow(!show)}
+          onClick={toggleSearch}
         >
           {show ? <XLg /> : <Search />}
         </SearchButton>
