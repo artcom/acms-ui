@@ -15,7 +15,7 @@ Copy `config.json.template` into `/public/config.json` and change values accordi
 
 ### Commit hash
 
-The ACMS UI loads all content from one commit and saves on top of that commit. For this, `acms-api` must send the `Git-Commit-Hash` response header. If the UI runs on another origin than `acms-api`, set `SET_CORS_HEADERS=true` so the browser may read the header. Without the header the content can still be viewed, but Save reports an error.
+The ACMS UI loads all content from one commit and saves on top of that commit. For this, `acms-api` must send the `Git-Commit-Hash` response header. If the UI runs on another origin than `acms-api`, set `SET_CORS_HEADERS=true` so the browser may read the header. Without the header the content can still be viewed, but Save is disabled.
 
 ### ACMS UI Configuration file
 
