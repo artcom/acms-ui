@@ -76,7 +76,7 @@ export function searchData(search) {
 
 const MAX_SAVE_ATTEMPTS = 3
 const SAVE_ERROR = "Failed to save Data"
-export const MERGE_NOTICE = "Merged with changes made by others"
+export const MERGE_NOTICE = "Saved. Changes from other users are included."
 
 // outcomes of the head check before a PUT
 const HEAD_UNCHANGED = "unchanged"
