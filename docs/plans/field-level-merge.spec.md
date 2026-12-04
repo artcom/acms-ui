@@ -19,8 +19,8 @@
 - Same entity id created on both sides with different content → `unmergeable`; identical content merges cleanly.
 - Entity deleted on one side, subtree changed on the other → `unmergeable`.
 - Field changed in mine but missing from theirs' template → `unmergeable`.
-- Entity template differs between mine and theirs → `unmergeable`.
-- Untemplated entry unchanged in mine → theirs' value by the whole-value rules; changed in mine, whatever its shape → `unmergeable` (`fieldNotInTemplate`), theirs' value kept.
+- Entity template differs between mine and theirs and mine changed that subtree → `unmergeable`; if mine's subtree equals base, theirs wins.
+- Untemplated entry unchanged in mine → theirs' value by the whole-value rules; changed in mine and different from theirs, whatever its shape → `unmergeable` (`fieldNotInTemplate`), theirs' value kept.
 - `listLocalChanges(base, mine)` → `[{ path, before, after }]`, one entry per changed field, created entity (`before` undefined) and deleted entity (`after` undefined).
 - Every rule and unmergeable case above has a Vitest unit test.
 

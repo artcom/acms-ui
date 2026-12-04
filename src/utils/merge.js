@@ -81,11 +81,21 @@ function mergeEntries(base, mine, theirs, path, context) {
           )
 
     if (value !== undefined) {
-      merged[key] = value
+      setOwn(merged, key, value)
     }
   })
 
   return merged
+}
+
+// plain assignment would drop a "__proto__" key from JSON instead of creating an own property
+function setOwn(object, key, value) {
+  Object.defineProperty(object, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
 }
 
 function mergeEntry(field, base, mine, theirs, path, context) {
@@ -104,7 +114,7 @@ function mergeEntry(field, base, mine, theirs, path, context) {
   }
 
   // the UI never edits untemplated entries, so a change by mine is not merged, whatever its shape
-  if (isEqual(mine, base)) {
+  if (isEqual(mine, base) || isEqual(mine, theirs)) {
     return theirs
   }
 
@@ -135,7 +145,7 @@ function mergeLocalizedField(base, mine, theirs, path, context) {
     )
 
     if (value !== undefined) {
-      merged[locale] = value
+      setOwn(merged, locale, value)
     }
   })
 
