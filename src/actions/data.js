@@ -11,6 +11,7 @@ import {
 } from "../selectors"
 import { showError } from "./error"
 import { MergeConflictError } from "../apis/acmsApi"
+import resolveConfig from "../resolveConfig"
 import { resolveTemplates, fixContentTree } from "../utils/content"
 import { toFiles } from "../utils/files"
 import { applyChoices, finalizeMerge, prepareMerge } from "../utils/saveMerge"
@@ -161,9 +162,12 @@ async function saveWithMerge(acmsApi, acmsConfigPath, dispatch, getState, alread
   }
 }
 
+/*
+  The state is read only after the last await: from there on to the MERGE_DATA or dialog dispatch
+  everything runs synchronously, so edits made while the head loads are part of the merge.
+*/
 async function mergeWithHead(acmsApi, acmsConfigPath, dispatch, getState) {
-  const state = getState()
-  const { version: head } = await acmsApi.queryHead(acmsConfigPath)
+  const { data: headConfig, version: head } = await acmsApi.queryHead(acmsConfigPath)
 
   if (!head) {
     throw new Error(
@@ -172,11 +176,17 @@ async function mergeWithHead(acmsApi, acmsConfigPath, dispatch, getState) {
     )
   }
 
+  if (head === getVersion(getState())) {
+    return HEAD_UNCHANGED
+  }
+
+  const theirs = await fetchContent(acmsApi, resolveConfig(headConfig), head)
+
+  const state = getState()
   if (head === getVersion(state)) {
     return HEAD_UNCHANGED
   }
 
-  const theirs = await fetchContent(acmsApi, state.config, head)
   const { merged, conflicts, unmergeable, changes } = prepareMerge({
     original: getOriginalContent(state),
     changed: getChangedContent(state),

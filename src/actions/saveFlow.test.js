@@ -275,6 +275,28 @@ describe("merge before saving with the real AcmsApi", () => {
     expect(putFiles(server, 0).index).toMatchObject({ title: "Theirs", subtitle: "Mine" })
   })
 
+  it("keeps an edit made while the head commit loads", async () => {
+    const { server, acmsApi, store } = await setupLoaded()
+    await store.dispatch(setValue(["subtitle"], "Mine"))
+    server.pushCommit(commitData({ title: "Theirs" }))
+    const serve = server.get.getMockImplementation()
+    server.get.mockImplementation(async (url) => {
+      if (url === "hash2/content") {
+        store.dispatch(setValue(["a", "name"], "Typed"))
+      }
+      return serve(url)
+    })
+
+    await store.dispatch(saveData(acmsApi, "config"))
+
+    expect(actionOf("MERGE_DATA").payload.changedContent.a.name).toBe("Typed")
+    expect(putUrls(server)).toEqual(["hash2/content"])
+    expect(putFiles(server, 0)).toMatchObject({
+      index: { title: "Theirs", subtitle: "Mine" },
+      "a/index": { name: "Typed" },
+    })
+  })
+
   it("shows the merge notice and keeps it after the post-save reload", async () => {
     const { server, acmsApi, store } = await setupLoaded()
     await store.dispatch(setValue(["subtitle"], "Mine"))
