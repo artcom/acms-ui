@@ -1,5 +1,3 @@
-import { createNextState } from "@reduxjs/toolkit"
-import isPlainObject from "lodash/isPlainObject"
 import {
   getChangedContent,
   getContentFiles,
@@ -8,29 +6,34 @@ import {
   getContentPath,
 } from "../selectors"
 import { showError } from "./error"
-import * as utils from "../utils"
+import { resolveTemplates, fixContentTree } from "../utils/content"
 import { toFiles } from "../utils/files"
+
+// load everything from the same commit, only falls back to the default branch if the API
+// does not expose the commit hash (read-only then, saving needs the hash)
+export async function fetchContent(acmsApi, config, commit) {
+  const [{ data: unresolvedTemplates }, { data: originalContent }, { data: contentFiles }] =
+    await Promise.all([
+      acmsApi.queryFiles(config.templatesPath, commit),
+      acmsApi.queryJson(config.contentPath, commit),
+      acmsApi.queryFiles(config.contentPath, commit),
+    ])
+
+  const templates = resolveTemplates(unresolvedTemplates, config.customTypes)
+  const changedContent = fixContentTree(originalContent, templates)
+
+  return { originalContent, changedContent, templates, contentFiles }
+}
 
 export function loadData(acmsApi, acmsConfigPath) {
   return async (dispatch) => {
     try {
       const { data: config, version: commit } = await acmsApi.queryJson(acmsConfigPath)
 
-      // load everything from the same commit, only falls back to the default branch if the API
-      // does not expose the commit hash (read-only then, saving needs the hash)
-      const [{ data: unresolvedTemplates }, { data: originalContent }, { data: contentFiles }] =
-        await Promise.all([
-          acmsApi.queryFiles(config.templatesPath, commit),
-          acmsApi.queryJson(config.contentPath, commit),
-          acmsApi.queryFiles(config.contentPath, commit),
-        ])
-
-      const templates = createNextState(unresolvedTemplates, (draft) =>
-        resolveCustomTypes(unresolvedTemplates, draft, config.customTypes),
-      )
-
-      const changedContent = createNextState(originalContent, (draft) =>
-        fixContent(originalContent, draft, templates),
+      const { originalContent, changedContent, templates, contentFiles } = await fetchContent(
+        acmsApi,
+        config,
+        commit,
       )
 
       dispatch({
@@ -58,73 +61,6 @@ export function searchData(search) {
       search,
     },
   }
-}
-
-function resolveCustomTypes(templates, draft, customTypes = {}) {
-  Object.entries(templates).forEach(([templateId, { fields = [] }]) => {
-    fields.forEach((field, index) => {
-      const customType = customTypes[field.type]
-      if (customType) {
-        draft[templateId].fields[index] = {
-          ...customType,
-          ...field,
-          type: customType.type,
-        }
-      }
-    })
-  })
-}
-
-function fixContent(content, draft, templates) {
-  const { template, ...allEntries } = content
-  const { fields = [], fixedChildren = [], children = [] } = utils.getTemplate(template, templates)
-
-  // fix invalid fields
-  fields.forEach((field) => {
-    if (!utils.isValidField(content[field.id], field)) {
-      if (utils.isLocalizedField(field)) {
-        draft[field.id] = {}
-        for (const locale of field.localization) {
-          const originalValue = content[field.id] && content[field.id][locale]
-          if (utils.isValidFieldValue(originalValue, field)) {
-            draft[field.id][locale] = originalValue
-          } else {
-            draft[field.id][locale] = utils.createFieldValue(field)
-          }
-        }
-      } else {
-        draft[field.id] = utils.createFieldValue(field)
-      }
-    }
-  })
-
-  // fix fixedChildren
-  fixedChildren.forEach((child) => {
-    if (!isPlainObject(content[child.id])) {
-      draft[child.id] = utils.createChildValue(child.template, templates)
-    } else {
-      fixContent(content[child.id], draft[child.id], templates)
-    }
-  })
-
-  // fix additional children
-  const namedEntries = [...fields, ...fixedChildren].map(({ id }) => id)
-  const additionalChildIds = Object.keys(allEntries).filter((id) => !namedEntries.includes(id))
-  additionalChildIds.forEach((id) => {
-    const child = content[id]
-
-    if (utils.isUntemplatedEntry(child)) {
-      // leave children without a template untouched, they are not managed by the ACMS UI
-      return
-    }
-
-    if (!isPlainObject(child) || !children.includes(child.template)) {
-      // delete children with invalid template
-      delete draft[id]
-    } else {
-      fixContent(child, draft[id], templates)
-    }
-  })
 }
 
 export function saveData(acmsApi, acmsConfigPath) {
