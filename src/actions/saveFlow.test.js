@@ -360,6 +360,22 @@ describe("merge before saving with the real AcmsApi", () => {
       expect(server.put).not.toHaveBeenCalled()
     })
 
+    it("merges again and saves on top of a head that moved since the dialog opened", async () => {
+      const { server, acmsApi, store } = await saveWithClash()
+      store.dispatch({ type: "SET_CONFLICT_CHOICE", payload: { index: 0, choice: "mine" } })
+      server.pushCommit(commitData({ title: "Theirs", a: { template: "item", name: "B" } }))
+
+      await store.dispatch(applyMerge(acmsApi, "config"))
+
+      expect(putUrls(server)).toEqual(["hash3/content"])
+      expect(putFiles(server, 0)).toMatchObject({
+        index: { title: "Mine" },
+        "a/index": { name: "B" },
+      })
+      expect(store.getState().mergeDialog).toBeNull()
+      expect(store.getState().flash).toBeNull()
+    })
+
     it("keeps the state unchanged and sends nothing on cancel", async () => {
       const { server, store } = await saveWithClash()
       const before = store.getState()
@@ -463,7 +479,81 @@ describe("merge before saving with the real AcmsApi", () => {
     })
   })
 
+  describe("when their templates would drop my change", () => {
+    const newChild = { template: "item", name: "New" }
+    const withoutItemChildren = () => ({
+      ...commitData({ title: "Theirs" }),
+      templates: { ...TEMPLATES, root: { ...TEMPLATES.root, children: [] } },
+    })
+
+    function expectFallbackWithoutSaving(server, store, before) {
+      const state = store.getState()
+      expect(state.mergeDialog).toMatchObject({
+        type: "fallback",
+        changes: expect.arrayContaining([{ path: ["b"], before: undefined, after: newChild }]),
+      })
+      expect(state.changedContent).toBe(before.changedContent)
+      expect(state.version).toBe("hash1")
+      expect(state.isSaving).toBe(false)
+      expect(actionTypes()).not.toContain("MERGE_DATA")
+      expect(server.put).not.toHaveBeenCalled()
+    }
+
+    it("opens the fallback dialog instead of saving a clean merge", async () => {
+      const { server, acmsApi, store } = await setupLoaded()
+      await store.dispatch(setValue(["b"], newChild))
+      server.pushCommit(withoutItemChildren())
+      const before = store.getState()
+
+      await store.dispatch(saveData(acmsApi, "config"))
+
+      expect(actionTypes()).not.toContain("OPEN_CONFLICT_DIALOG")
+      expectFallbackWithoutSaving(server, store, before)
+    })
+
+    it("opens the fallback dialog instead of saving the applied choices", async () => {
+      const { server, acmsApi, store } = await setupLoaded()
+      await store.dispatch(setValue(["title"], "Mine"))
+      await store.dispatch(setValue(["b"], newChild))
+      server.pushCommit(withoutItemChildren())
+      const before = store.getState()
+      await store.dispatch(saveData(acmsApi, "config"))
+      expect(store.getState().mergeDialog.type).toBe("conflict")
+      store.dispatch({ type: "SET_CONFLICT_CHOICE", payload: { index: 0, choice: "mine" } })
+
+      await store.dispatch(applyMerge(acmsApi, "config"))
+
+      expectFallbackWithoutSaving(server, store, before)
+    })
+  })
+
   describe("when the PUT answers with a merge conflict", () => {
+    it.each([
+      ["the conflict dialog", ["title"], () => commitData({ title: "Theirs" }), "conflict"],
+      [
+        "the fallback dialog",
+        ["a", "name"],
+        () => ({ ...commitData(), content: omit(content(), "a") }),
+        "fallback",
+      ],
+    ])("stops saving when the next attempt opens %s", async (name, path, theirs, type) => {
+      const { server, acmsApi, store } = await setupLoaded()
+      await store.dispatch(setValue(path, "Mine"))
+      server.onPut = vi.fn().mockImplementationOnce(() => {
+        server.pushCommit(theirs())
+        throw mergeConflict()
+      })
+
+      await store.dispatch(saveData(acmsApi, "config"))
+
+      expect(putUrls(server)).toEqual(["hash1/content"])
+      const state = store.getState()
+      expect(state.mergeDialog.type).toBe(type)
+      expect(state.isSaving).toBe(false)
+      expect(state.flash).toBeNull()
+      expect(actionTypes()).not.toContain("UPDATE_DATA")
+    })
+
     it.each([
       ["a string", "Merge conflict: content changed"],
       ["a message object", { message: "Merge conflict: content changed" }],
