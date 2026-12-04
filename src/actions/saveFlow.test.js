@@ -17,7 +17,8 @@ function createServer() {
     putError: null,
     get: vi.fn(async (url) => {
       const path = url.split("?")[0].replace(/^[^/]+\//, "")
-      const data = path === "config" ? config : path === "templates" ? { root: {} } : { template: "root" }
+      const data =
+        path === "config" ? config : path === "templates" ? { root: {} } : { template: "root" }
       const listFiles = url.includes("listFiles=true")
       return {
         data: listFiles ? { root: {} } : data,
