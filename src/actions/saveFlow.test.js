@@ -46,7 +46,7 @@ function createServer() {
       const data =
         path === "config"
           ? commitConfig
-          : path === commitConfig.templatesPath
+          : path === (commitConfig.templatesPath ?? config.templatesPath)
             ? commit.templates
             : listFiles
               ? commit.files
@@ -428,6 +428,29 @@ describe("merge before saving with the real AcmsApi", () => {
     expect(window.localStorage.items.get("acms-ui:unsaved-changes:content")).toBeDefined()
     expect(actionTypes()).not.toContain("MERGE_DATA")
     expect(server.put).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["an unrelated key", { ...config, title: "New" }],
+    ["the default paths restated", { templatesPath: "templates", contentPath: "content" }],
+    ["no paths so the defaults apply", { title: "New" }],
+  ])("still merges and saves when the head config has %s", async (name, headConfig) => {
+    const { server, acmsApi, store } = await setupLoaded()
+    await store.dispatch(setValue(["subtitle"], "Mine"))
+    server.pushCommit({ ...commitData({ title: "Theirs" }), config: headConfig })
+
+    await store.dispatch(saveData(acmsApi, "config"))
+
+    expect(actionTypes()).toContain("MERGE_DATA")
+    expect(actionTypes()).not.toContain("OPEN_FALLBACK_DIALOG")
+    expect(store.getState().mergeDialog).toBeNull()
+    expect(server.put).toHaveBeenCalledTimes(1)
+    expect(putUrls(server)).toEqual(["hash2/content"])
+    expect(actionOf("MERGE_DATA").payload.changedContent).toMatchObject({
+      title: "Theirs",
+      subtitle: "Mine",
+    })
+    expect(putFiles(server, 0).index).toMatchObject({ title: "Theirs", subtitle: "Mine" })
   })
 
   it.each([
