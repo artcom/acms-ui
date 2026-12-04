@@ -35,28 +35,29 @@ export async function fetchContent(acmsApi, config, commit) {
   return { originalContent, changedContent, templates, contentFiles }
 }
 
+// replaces the loaded content and my edits with the content of a commit
+function updateData(config, { originalContent, changedContent, templates, contentFiles }, commit) {
+  return {
+    type: "UPDATE_DATA",
+    payload: {
+      config,
+      originalContent,
+      changedContent,
+      contentFiles,
+      templates,
+      version: commit ?? null,
+    },
+  }
+}
+
 export function loadData(acmsApi, acmsConfigPath) {
   return async (dispatch) => {
     try {
       const { data: config, version: commit } = await acmsApi.queryJson(acmsConfigPath)
 
-      const { originalContent, changedContent, templates, contentFiles } = await fetchContent(
-        acmsApi,
-        config,
-        commit,
-      )
+      const content = await fetchContent(acmsApi, config, commit)
 
-      dispatch({
-        type: "UPDATE_DATA",
-        payload: {
-          config,
-          originalContent,
-          changedContent,
-          contentFiles,
-          templates,
-          version: commit ?? null,
-        },
-      })
+      dispatch(updateData(config, content, commit))
     } catch (error) {
       const details = error.response ? JSON.stringify(error.response, null, 2) : error.stack
       dispatch(showError("Failed to load Data", details))
@@ -194,10 +195,29 @@ async function mergeWithHead(acmsApi, acmsConfigPath, dispatch, getState) {
     resolvedHeadConfig.templatesPath !== getTemplatesPath(loadedState)
   ) {
     // put() saves to the loaded paths, merged content would overwrite the old path
-    const changes = listLocalChanges(
-      fixContentTree(getOriginalContent(loadedState), getTemplates(loadedState)),
-      getChangedContent(loadedState),
+    const originalContent = fixContentTree(
+      getOriginalContent(loadedState),
+      getTemplates(loadedState),
     )
+    const changedContent = getChangedContent(loadedState)
+    const changes = listLocalChanges(originalContent, changedContent)
+    if (changes.length === 0) {
+      // nothing to save, taking over the head is all that is left
+      const headContent = await fetchContent(acmsApi, resolvedHeadConfig, head)
+
+      // UPDATE_DATA replaces my edits, so an edit made while the head loaded must not be lost
+      const state = getState()
+      if (getChangedContent(state) === changedContent) {
+        dispatch(updateData(headConfig, headContent, head))
+      } else {
+        openFallbackDialog(
+          dispatch,
+          state,
+          listLocalChanges(originalContent, getChangedContent(state)),
+        )
+      }
+      return SAVE_STOPPED
+    }
     openFallbackDialog(dispatch, loadedState, changes)
     return SAVE_STOPPED
   }

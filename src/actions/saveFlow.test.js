@@ -430,6 +430,51 @@ describe("merge before saving with the real AcmsApi", () => {
     expect(server.put).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ["contentPath", { contentPath: "pages" }],
+    ["templatesPath", { templatesPath: "types" }],
+  ])(
+    "reloads the head without a dialog when it changed the %s and I have no edits",
+    async (name, headConfig) => {
+      const { server, acmsApi, store } = await setupLoaded()
+      const newConfig = { ...config, ...headConfig }
+      const head = server.pushCommit({ ...commitData(), config: newConfig })
+
+      await store.dispatch(saveData(acmsApi, "config"))
+
+      const state = store.getState()
+      expect(state.mergeDialog).toBeNull()
+      expect(actionTypes()).not.toContain("OPEN_FALLBACK_DIALOG")
+      expect(actionTypes()).not.toContain("SHOW_ERROR")
+      expect(server.put).not.toHaveBeenCalled()
+      expect(state.version).toBe(head)
+      expect(state.config).toMatchObject(headConfig)
+      expect(state.isSaving).toBe(false)
+    },
+  )
+
+  it("keeps an edit made while the head loads after it moved the content path", async () => {
+    const { server, acmsApi, store } = await setupLoaded()
+    server.pushCommit({ ...commitData(), config: { ...config, contentPath: "pages" } })
+    const serve = server.get.getMockImplementation()
+    server.get.mockImplementation(async (url) => {
+      if (url === "hash2/pages") {
+        store.dispatch(setValue(["a", "name"], "Typed"))
+      }
+      return serve(url)
+    })
+
+    await store.dispatch(saveData(acmsApi, "config"))
+
+    expect(store.getState().mergeDialog).toMatchObject({
+      type: "fallback",
+      changes: [{ path: ["a", "name"], before: "A", after: "Typed" }],
+    })
+    expect(store.getState().changedContent.a.name).toBe("Typed")
+    expect(actionTypes()).not.toContain("UPDATE_DATA")
+    expect(server.put).not.toHaveBeenCalled()
+  })
+
   describe("with an unmergeable change", () => {
     const expectedChanges = [{ path: ["a", "name"], before: "A", after: "Mine" }]
 
