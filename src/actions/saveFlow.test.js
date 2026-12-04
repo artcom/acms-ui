@@ -42,10 +42,11 @@ function createServer() {
       const path = rest.join("/")
       const commit = server.commits[ref === BRANCH ? server.commit : ref] ?? DEFAULT_COMMIT
       const listFiles = url.includes("listFiles=true")
+      const commitConfig = commit.config ?? config
       const data =
         path === "config"
-          ? config
-          : path === "templates"
+          ? commitConfig
+          : path === commitConfig.templatesPath
             ? commit.templates
             : listFiles
               ? commit.files
@@ -407,6 +408,26 @@ describe("merge before saving with the real AcmsApi", () => {
       expect(state.isSaving).toBe(false)
       expect(server.put).not.toHaveBeenCalled()
     })
+  })
+
+  it.each([
+    ["contentPath", { contentPath: "pages" }],
+    ["templatesPath", { templatesPath: "types" }],
+  ])("opens the fallback dialog when the head changed the %s", async (name, headConfig) => {
+    const { server, acmsApi, store } = await setupLoaded()
+    await store.dispatch(setValue(["subtitle"], "Mine"))
+    server.pushCommit({ ...commitData(), config: { ...config, ...headConfig } })
+
+    await store.dispatch(saveData(acmsApi, "config"))
+
+    expect(store.getState().mergeDialog).toMatchObject({
+      type: "fallback",
+      changes: [{ path: ["subtitle"], before: "Sub", after: "Mine" }],
+      stored: true,
+    })
+    expect(window.localStorage.items.get("acms-ui:unsaved-changes:content")).toBeDefined()
+    expect(actionTypes()).not.toContain("MERGE_DATA")
+    expect(server.put).not.toHaveBeenCalled()
   })
 
   describe("with an unmergeable change", () => {

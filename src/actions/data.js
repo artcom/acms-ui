@@ -8,12 +8,14 @@ import {
   selectTemplates,
   getVersion,
   getContentPath,
+  getTemplatesPath,
 } from "../selectors"
 import { showError } from "./error"
 import { MergeConflictError } from "../apis/acmsApi"
 import resolveConfig from "../resolveConfig"
 import { resolveTemplates, fixContentTree } from "../utils/content"
 import { toFiles } from "../utils/files"
+import { listLocalChanges } from "../utils/localChanges"
 import { applyChoices, finalizeMerge, prepareMerge } from "../utils/saveMerge"
 import { storeUnsavedChanges, toExportJson, unsavedChangesKey } from "../utils/unsavedChanges"
 
@@ -185,7 +187,22 @@ async function mergeWithHead(acmsApi, acmsConfigPath, dispatch, getState) {
     return HEAD_UNCHANGED
   }
 
-  const theirs = await fetchContent(acmsApi, resolveConfig(headConfig), head)
+  const resolvedHeadConfig = resolveConfig(headConfig)
+  const loadedState = getState()
+  if (
+    resolvedHeadConfig.contentPath !== getContentPath(loadedState) ||
+    resolvedHeadConfig.templatesPath !== getTemplatesPath(loadedState)
+  ) {
+    // put() saves to the loaded paths, merged content would overwrite the old path
+    const changes = listLocalChanges(
+      fixContentTree(getOriginalContent(loadedState), getTemplates(loadedState)),
+      getChangedContent(loadedState),
+    )
+    openFallbackDialog(dispatch, loadedState, changes)
+    return SAVE_STOPPED
+  }
+
+  const theirs = await fetchContent(acmsApi, resolvedHeadConfig, head)
 
   const state = getState()
   if (head === getVersion(state)) {

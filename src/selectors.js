@@ -19,6 +19,7 @@ export const getContentFiles = (state) => state.contentFiles
 export const getChangedContent = (state) => state.changedContent
 export const getLanguages = (state) => state.config.languages
 export const getContentPath = (state) => state.config.contentPath
+export const getTemplatesPath = (state) => state.config.templatesPath
 export const getChildrenLabel = (state) => state.config.childrenLabel
 export const getFieldsLabel = (state) => state.config.fieldsLabel
 export const getLogoImageUri = (state) => state.config.logoImageUri
