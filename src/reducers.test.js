@@ -190,18 +190,30 @@ describe("conflict selectors", () => {
 
   it("return one row per conflict with its choice", () => {
     const store = createStore()
-    store.dispatch({ type: "OPEN_CONFLICT_DIALOG", payload: { conflicts, pending: {} } })
+    store.dispatch({
+      type: "OPEN_CONFLICT_DIALOG",
+      payload: { conflicts, labels: [["Players", "Alice", "Full name"]], pending: {} },
+    })
     store.dispatch({ type: "SET_CONFLICT_CHOICE", payload: { index: 1, choice: "mine" } })
 
     expect(selectConflictRows(store.getState())).toEqual([
       {
         index: 0,
         path: ["players", "alice", "name"],
+        labels: ["Players", "Alice", "Full name"],
         mine: "Mine",
         theirs: "Theirs",
         choice: null,
       },
-      { index: 1, path: ["title"], mine: undefined, theirs: "T", choice: "mine" },
+      // no labels given: the ids in words
+      {
+        index: 1,
+        path: ["title"],
+        labels: ["Title"],
+        mine: undefined,
+        theirs: "T",
+        choice: "mine",
+      },
     ])
   })
 

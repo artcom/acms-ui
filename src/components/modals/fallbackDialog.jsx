@@ -7,8 +7,9 @@ import Table from "react-bootstrap/Table"
 
 import { cancelMerge } from "../../actions/data"
 import { getMergeDialog } from "../../selectors"
-import { formatPath } from "../../utils/valuePreview"
+import startCase from "lodash/startCase"
 import ExportButtons from "./exportButtons"
+import PathHeading from "./pathHeading"
 import placeBelowHeader from "./placeBelowHeader"
 import ValuePreview from "./valuePreview"
 
@@ -54,7 +55,11 @@ export default function FallbackDialog() {
             <tbody>
               {mergeDialog.changes.map(({ path, after }, index) => (
                 <tr key={path.join("/")}>
-                  <td>{formatPath(path)}</td>
+                  <td>
+                    <PathHeading
+                      labels={mergeDialog.labels?.[index] ?? path.map((key) => startCase(key))}
+                    />
+                  </td>
                   <td>
                     <ValuePreview value={after} />
                   </td>

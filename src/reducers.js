@@ -139,6 +139,7 @@ export const mergeDialog = createReducer(null, (builder) => {
     .addCase("OPEN_CONFLICT_DIALOG", (draft, { payload }) => ({
       type: "conflict",
       conflicts: payload.conflicts,
+      labels: payload.labels,
       choices: payload.conflicts.map(() => null),
       pending: payload.pending,
     }))
@@ -160,6 +161,7 @@ export const mergeDialog = createReducer(null, (builder) => {
       json: payload.json,
       stored: payload.stored,
       reasons: payload.reasons,
+      labels: payload.labels,
     }))
     .addCase("CLOSE_MERGE_DIALOG", () => null)
 })

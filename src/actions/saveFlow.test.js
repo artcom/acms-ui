@@ -332,6 +332,23 @@ describe("merge before saving with the real AcmsApi", () => {
       expect(server.put).not.toHaveBeenCalled()
     })
 
+    it("labels each conflict with the name the newest template gives the field", async () => {
+      const { acmsApi, store, server } = await setupLoaded()
+      await store.dispatch(setValue(["title"], "Mine"))
+      const fields = [
+        { id: "title", type: "string", name: "Headline" },
+        { id: "subtitle", type: "string" },
+      ]
+      server.pushCommit({
+        ...commitData({ title: "Theirs" }),
+        templates: { ...TEMPLATES, root: { ...TEMPLATES.root, fields } },
+      })
+
+      await store.dispatch(saveData(acmsApi, "config"))
+
+      expect(store.getState().mergeDialog.labels).toEqual([["Headline"]])
+    })
+
     it.each([
       ["mine", "Mine"],
       ["theirs", "Theirs"],
@@ -528,6 +545,12 @@ describe("merge before saving with the real AcmsApi", () => {
           .getState()
           .mergeDialog.changes.map(() => "Someone else deleted this, and you edited it"),
       )
+    })
+
+    it("labels each change in the fallback dialog the way the page does", async () => {
+      const { store } = await saveUnmergeable()
+
+      expect(store.getState().mergeDialog.labels).toEqual([["A", "Name"]])
     })
 
     it("opens the fallback dialog with my changes and keeps the state", async () => {

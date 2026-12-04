@@ -15,10 +15,10 @@ import {
   selectCanApply,
   selectConflictRows,
 } from "../../selectors"
-import { formatPath } from "../../utils/valuePreview"
 import { toExportJson } from "../../utils/unsavedChanges"
 import ChoiceCard from "./choiceCard"
 import ExportButtons from "./exportButtons"
+import PathHeading from "./pathHeading"
 import placeBelowHeader from "./placeBelowHeader"
 
 export default function ConflictDialog() {
@@ -50,9 +50,9 @@ export default function ConflictDialog() {
       </Modal.Header>
       <Modal.Body>
         <p>Pick which version to keep for each item.</p>
-        {rows.map(({ index, path, mine, theirs, choice }) => (
-          <div key={index} className="mb-4" role="radiogroup" aria-label={formatPath(path)}>
-            <div className="fw-semibold mb-2">{formatPath(path)}</div>
+        {rows.map(({ index, labels, mine, theirs, choice }) => (
+          <div key={index} className="mb-4" role="radiogroup" aria-label={labels.join(" › ")}>
+            <PathHeading labels={labels} />
             <Row xs={1} md={2} className="g-3">
               {[
                 ["mine", "Your version", mine],

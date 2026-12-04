@@ -42,6 +42,7 @@ export const selectConflictRows = createSelector([getMergeDialog], (mergeDialog)
     ? mergeDialog.conflicts.map(({ path, mine, theirs }, index) => ({
         index,
         path,
+        labels: mergeDialog.labels?.[index] ?? path.map((key) => startCase(key)),
         mine,
         theirs,
         choice: mergeDialog.choices[index],

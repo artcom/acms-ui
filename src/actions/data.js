@@ -20,6 +20,7 @@ import {
   reasonsForUnmergeable,
 } from "../utils/changeReasons"
 import { toFiles } from "../utils/files"
+import { pathLabels } from "../utils/pathLabels"
 import { listLocalChanges } from "../utils/localChanges"
 import { applyChoices, finalizeMerge, prepareMerge } from "../utils/saveMerge"
 import { storeUnsavedChanges, toExportJson, unsavedChangesKey } from "../utils/unsavedChanges"
@@ -247,7 +248,11 @@ async function mergeWithHead(acmsApi, acmsConfigPath, dispatch, getState) {
   if (conflicts.length > 0) {
     dispatch({
       type: "OPEN_CONFLICT_DIALOG",
-      payload: { conflicts, pending: { head, theirs, changes, merged } },
+      payload: {
+        conflicts,
+        labels: conflicts.map(({ path }) => pathLabels(merged, theirs.templates, path)),
+        pending: { head, theirs, changes, merged },
+      },
     })
     return SAVE_STOPPED
   }
@@ -283,7 +288,11 @@ function openFallbackDialog(dispatch, state, changes, reasons) {
   const json = toExportJson({ contentPath, version: getVersion(state), changes })
   const stored = storeUnsavedChanges(getLocalStorage(), unsavedChangesKey(contentPath), json)
 
-  dispatch({ type: "OPEN_FALLBACK_DIALOG", payload: { changes, json, stored, reasons } })
+  const labels = changes.map(({ path }) =>
+    pathLabels(getChangedContent(state), getTemplates(state), path),
+  )
+
+  dispatch({ type: "OPEN_FALLBACK_DIALOG", payload: { changes, json, stored, reasons, labels } })
 }
 
 // reading localStorage throws when the browser blocks storage
