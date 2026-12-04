@@ -106,9 +106,14 @@ export function applyMerge(acmsApi, acmsConfigPath) {
       return
     }
 
-    const { conflicts, choices, pending } = getMergeDialog(state)
-    const merged = applyChoices(pending.merged, conflicts, choices)
-    if (finishMerge(dispatch, state, merged, pending) === SAVE_STOPPED) {
+    try {
+      const { conflicts, choices, pending } = getMergeDialog(state)
+      const merged = applyChoices(pending.merged, conflicts, choices)
+      if (finishMerge(dispatch, state, merged, pending) === SAVE_STOPPED) {
+        return
+      }
+    } catch (error) {
+      dispatch(showError(SAVE_ERROR, error.stack))
       return
     }
 

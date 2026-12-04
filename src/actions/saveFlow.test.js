@@ -376,6 +376,22 @@ describe("merge before saving with the real AcmsApi", () => {
       expect(store.getState().flash).toBeNull()
     })
 
+    it("shows an error and sends nothing when applying the choices fails", async () => {
+      const { server, acmsApi, store } = await saveWithClash()
+      const { conflicts, pending } = store.getState().mergeDialog
+      store.dispatch({
+        type: "OPEN_CONFLICT_DIALOG",
+        payload: { conflicts, pending: { ...pending, theirs: null } },
+      })
+      store.dispatch({ type: "SET_CONFLICT_CHOICE", payload: { index: 0, choice: "mine" } })
+
+      await store.dispatch(applyMerge(acmsApi, "config"))
+
+      expect(store.getState().flash.title).toBe("Failed to save Data")
+      expect(store.getState().isSaving).toBe(false)
+      expect(server.put).not.toHaveBeenCalled()
+    })
+
     it("keeps the state unchanged and sends nothing on cancel", async () => {
       const { server, store } = await saveWithClash()
       const before = store.getState()
