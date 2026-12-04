@@ -4,10 +4,11 @@ import { loadData } from "./data"
 const HASH = "abc123"
 const BRANCH = "main"
 
-function createAcmsApi({ commit = HASH } = {}) {
+function createAcmsApi(commit = HASH) {
+  const configVersion = commit === null ? undefined : commit
   const config = { templatesPath: "templates", contentPath: "content" }
   const queryJson = vi.fn(async (path) =>
-    path === "config" ? { data: config, version: commit } : { data: { template: "root" } },
+    path === "config" ? { data: config, version: configVersion } : { data: { template: "root" } },
   )
   const queryFiles = vi.fn(async () => ({ data: { root: {} } }))
   return { defaultBranch: BRANCH, queryJson, queryFiles, save: vi.fn() }
@@ -52,7 +53,7 @@ describe("loadData", () => {
   it("loads data with a null version when the header is missing", async () => {
     const { dispatch, actions } = createStore()
 
-    await loadData(createAcmsApi({ commit: undefined }), "config")(dispatch)
+    await loadData(createAcmsApi(null), "config")(dispatch)
 
     expect(updateDataOf(actions).payload.version).toBeNull()
     expect(actions.some(({ type }) => type === "SHOW_ERROR")).toBe(false)
