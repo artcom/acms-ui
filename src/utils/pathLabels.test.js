@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { pathLabels } from "./pathLabels"
+import { describePath, pathLabels } from "./pathLabels"
 
 const templates = {
   root: {
@@ -42,5 +42,30 @@ describe("pathLabels", () => {
   it("falls back to the id in words for content it does not hold", () => {
     expect(pathLabels(content, templates, ["gone", "first_name"])).toEqual(["Gone", "First Name"])
     expect(pathLabels(undefined, templates, ["a_b"])).toEqual(["A B"])
+  })
+})
+
+describe("describePath", () => {
+  const typed = {
+    ...templates,
+    root: {
+      ...templates.root,
+      fields: [...templates.root.fields, { id: "mode", type: "enum", values: [{ value: "a" }] }],
+    },
+  }
+
+  it("gives the field definition of the value", () => {
+    expect(describePath(content, typed, ["mode"]).field).toMatchObject({ type: "enum" })
+    expect(describePath(content, typed, ["intro", "title"]).field).toMatchObject({ id: "title" })
+  })
+
+  it("gives the localized field for one of its locales", () => {
+    expect(describePath(content, typed, ["label", "de"]).field).toMatchObject({ id: "label" })
+  })
+
+  it("has no field for a child, a missing value or an unknown path", () => {
+    expect(describePath(content, typed, ["intro"]).field).toBeUndefined()
+    expect(describePath(content, typed, ["gone", "x"]).field).toBeUndefined()
+    expect(describePath(undefined, typed, ["mode"]).field).toBeUndefined()
   })
 })

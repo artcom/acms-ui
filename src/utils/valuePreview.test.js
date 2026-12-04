@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatPath, isCodeValue, truncateValue } from "./valuePreview"
+import { displayValue, formatPath, isCodeValue, truncateValue } from "./valuePreview"
 
 describe("truncateValue", () => {
   it("keeps a short string as it is", () => {
@@ -84,5 +84,27 @@ describe("formatPath", () => {
 
   it("returns an empty string for the root", () => {
     expect(formatPath([])).toBe("")
+  })
+})
+
+describe("displayValue", () => {
+  const field = {
+    type: "enum",
+    values: [{ value: "a_b", name: "Alpha" }, { value: "c_d" }, { value: 2 }],
+  }
+
+  it("shows the name of an enum value, given or made from the value", () => {
+    expect(displayValue("a_b", field)).toBe("Alpha")
+    expect(displayValue("c_d", field)).toBe("C D")
+    expect(displayValue(2, field)).toBe("2")
+  })
+
+  it("keeps a value the enum does not list", () => {
+    expect(displayValue("gone", field)).toBe("gone")
+  })
+
+  it("keeps every value of another field type", () => {
+    expect(displayValue("a_b", { type: "string" })).toBe("a_b")
+    expect(displayValue("a_b", undefined)).toBe("a_b")
   })
 })

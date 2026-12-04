@@ -50,7 +50,7 @@ export default function ConflictDialog() {
       </Modal.Header>
       <Modal.Body>
         <p>Pick which version to keep for each item.</p>
-        {rows.map(({ index, labels, mine, theirs, choice }) => (
+        {rows.map(({ index, labels, field, mine, theirs, choice }) => (
           <div key={index} className="mb-4" role="radiogroup" aria-label={labels.join(" › ")}>
             <PathHeading labels={labels} />
             <Row xs={1} md={2} className="g-3">
@@ -62,6 +62,7 @@ export default function ConflictDialog() {
                   <ChoiceCard
                     label={label}
                     value={value}
+                    field={field}
                     selected={choice === option}
                     onSelect={() =>
                       dispatch({ type: "SET_CONFLICT_CHOICE", payload: { index, choice: option } })

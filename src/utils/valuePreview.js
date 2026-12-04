@@ -1,4 +1,7 @@
+import isEqual from "lodash/isEqual"
 import startCase from "lodash/startCase"
+
+import { enumOptions } from "./enumOptions"
 
 export const PREVIEW_LIMIT = 200
 
@@ -50,4 +53,12 @@ function toText(value) {
   }
 
   return JSON.stringify(value, null, 2)
+}
+
+// the name the page shows for an enum value, the value itself for anything else
+export function displayValue(value, field) {
+  if (field?.type === "enum" && Array.isArray(field.values)) {
+    return enumOptions(field.values).find((option) => isEqual(option.value, value))?.name ?? value
+  }
+  return value
 }

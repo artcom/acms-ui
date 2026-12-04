@@ -347,6 +347,7 @@ describe("merge before saving with the real AcmsApi", () => {
       await store.dispatch(saveData(acmsApi, "config"))
 
       expect(store.getState().mergeDialog.labels).toEqual([["Headline"]])
+      expect(store.getState().mergeDialog.fields).toMatchObject([{ id: "title", name: "Headline" }])
     })
 
     it.each([
@@ -551,6 +552,7 @@ describe("merge before saving with the real AcmsApi", () => {
       const { store } = await saveUnmergeable()
 
       expect(store.getState().mergeDialog.labels).toEqual([["A", "Name"]])
+      expect(store.getState().mergeDialog.fields).toMatchObject([{ id: "name", type: "string" }])
     })
 
     it("opens the fallback dialog with my changes and keeps the state", async () => {

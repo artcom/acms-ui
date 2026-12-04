@@ -20,7 +20,7 @@ import {
   reasonsForUnmergeable,
 } from "../utils/changeReasons"
 import { toFiles } from "../utils/files"
-import { pathLabels } from "../utils/pathLabels"
+import { describePath } from "../utils/pathLabels"
 import { listLocalChanges } from "../utils/localChanges"
 import { applyChoices, finalizeMerge, prepareMerge } from "../utils/saveMerge"
 import { storeUnsavedChanges, toExportJson, unsavedChangesKey } from "../utils/unsavedChanges"
@@ -250,7 +250,11 @@ async function mergeWithHead(acmsApi, acmsConfigPath, dispatch, getState) {
       type: "OPEN_CONFLICT_DIALOG",
       payload: {
         conflicts,
-        labels: conflicts.map(({ path }) => pathLabels(merged, theirs.templates, path)),
+        ...describePaths(
+          merged,
+          theirs.templates,
+          conflicts.map(({ path }) => path),
+        ),
         pending: { head, theirs, changes, merged },
       },
     })
@@ -288,11 +292,25 @@ function openFallbackDialog(dispatch, state, changes, reasons) {
   const json = toExportJson({ contentPath, version: getVersion(state), changes })
   const stored = storeUnsavedChanges(getLocalStorage(), unsavedChangesKey(contentPath), json)
 
-  const labels = changes.map(({ path }) =>
-    pathLabels(getChangedContent(state), getTemplates(state), path),
+  const described = describePaths(
+    getChangedContent(state),
+    getTemplates(state),
+    changes.map(({ path }) => path),
   )
 
-  dispatch({ type: "OPEN_FALLBACK_DIALOG", payload: { changes, json, stored, reasons, labels } })
+  dispatch({
+    type: "OPEN_FALLBACK_DIALOG",
+    payload: { changes, json, stored, reasons, ...described },
+  })
+}
+
+// `{ labels, fields }`, one entry per path: how the page names it and its field definition
+function describePaths(content, templates, paths) {
+  const described = paths.map((path) => describePath(content, templates, path))
+  return {
+    labels: described.map(({ labels }) => labels),
+    fields: described.map(({ field }) => field),
+  }
 }
 
 // reading localStorage throws when the browser blocks storage

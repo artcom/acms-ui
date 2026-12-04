@@ -31,7 +31,7 @@ const Label = styled.div`
 `
 
 // one of two versions to choose from, the whole card is the button
-export default function ChoiceCard({ label, value, selected, onSelect }) {
+export default function ChoiceCard({ label, value, field, selected, onSelect }) {
   return (
     <Card
       role="radio"
@@ -40,7 +40,8 @@ export default function ChoiceCard({ label, value, selected, onSelect }) {
       $selected={selected}
       onClick={onSelect}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        // keys pressed in a player or link inside the card belong to it
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
           event.preventDefault()
           onSelect()
         }
@@ -50,7 +51,7 @@ export default function ChoiceCard({ label, value, selected, onSelect }) {
         {selected ? <CheckCircleFill color="#0d6efd" /> : <Circle color="#adb5bd" />}
         {label}
       </Label>
-      <ValuePreview value={value} />
+      <ValuePreview value={value} field={field} />
     </Card>
   )
 }

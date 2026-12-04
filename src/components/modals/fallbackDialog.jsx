@@ -61,7 +61,7 @@ export default function FallbackDialog() {
                     />
                   </td>
                   <td>
-                    <ValuePreview value={after} />
+                    <ValuePreview value={after} field={mergeDialog.fields?.[index]} />
                   </td>
                   <td>{mergeDialog.reasons?.[index]}</td>
                 </tr>
