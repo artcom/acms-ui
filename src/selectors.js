@@ -31,6 +31,30 @@ export const getNewEntity = (state) => state.newEntity
 export const getRenamedEntity = (state) => state.renamedEntity
 export const getTemplates = (state) => state.templates
 export const getSearch = (state) => state.search
+export const getMergeDialog = (state) => state.mergeDialog
+export const getNotice = (state) => state.notice
+
+const EMPTY_ROWS = []
+
+export const selectConflictRows = createSelector([getMergeDialog], (mergeDialog) =>
+  mergeDialog?.type === "conflict"
+    ? mergeDialog.conflicts.map(({ path, mine, theirs }, index) => ({
+        index,
+        path,
+        mine,
+        theirs,
+        choice: mergeDialog.choices[index],
+      }))
+    : EMPTY_ROWS,
+)
+
+export const selectCanApply = createSelector(
+  [getMergeDialog],
+  (mergeDialog) =>
+    mergeDialog?.type === "conflict" &&
+    mergeDialog.choices.length === mergeDialog.conflicts.length &&
+    mergeDialog.choices.every((choice) => choice === "mine" || choice === "theirs"),
+)
 
 export const selectPermissions = createSelector([getUser, getUsers], (user, users) => {
   const userConfig = users.find(({ id }) => id === user)

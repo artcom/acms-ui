@@ -18,27 +18,38 @@ export const isSaving = createReducer(false, (builder) => {
     .addCase("START_SAVING", () => true)
     .addCase("UPDATE_DATA", () => false)
     .addCase("SHOW_ERROR", () => false)
+    .addCase("OPEN_CONFLICT_DIALOG", () => false)
+    .addCase("OPEN_FALLBACK_DIALOG", () => false)
 })
 
 export const version = createReducer(null, (builder) => {
-  builder.addCase("UPDATE_DATA", (draft, { payload }) => payload.version)
+  builder
+    .addCase("UPDATE_DATA", (draft, { payload }) => payload.version)
+    .addCase("MERGE_DATA", (draft, { payload }) => payload.version)
 })
 
 export const templates = createReducer(null, (builder) => {
-  builder.addCase("UPDATE_DATA", (draft, { payload }) => payload.templates)
+  builder
+    .addCase("UPDATE_DATA", (draft, { payload }) => payload.templates)
+    .addCase("MERGE_DATA", (draft, { payload }) => payload.templates)
 })
 
 export const contentFiles = createReducer(null, (builder) => {
-  builder.addCase("UPDATE_DATA", (draft, { payload }) => payload.contentFiles)
+  builder
+    .addCase("UPDATE_DATA", (draft, { payload }) => payload.contentFiles)
+    .addCase("MERGE_DATA", (draft, { payload }) => payload.contentFiles)
 })
 
 export const originalContent = createReducer(null, (builder) => {
-  builder.addCase("UPDATE_DATA", (draft, { payload }) => payload.originalContent)
+  builder
+    .addCase("UPDATE_DATA", (draft, { payload }) => payload.originalContent)
+    .addCase("MERGE_DATA", (draft, { payload }) => payload.originalContent)
 })
 
 export function changedContent(state = null, action) {
   switch (action.type) {
     case "UPDATE_DATA":
+    case "MERGE_DATA":
       return action.payload.changedContent
     case "SET_VALUE": {
       const { path, value, originalContent } = action.payload
@@ -112,6 +123,44 @@ export const path = createReducer([], (builder) => {
 
 export const flash = createReducer(null, (builder) => {
   builder.addCase("SHOW_ERROR", (draft, { payload }) => payload).addCase("HIDE_ERROR", () => null)
+})
+
+export const notice = createReducer(null, (builder) => {
+  builder
+    .addCase("SHOW_NOTICE", (draft, { payload }) => payload.message)
+    .addCase("HIDE_NOTICE", () => null)
+    .addCase("START_SAVING", () => null)
+})
+
+const CHOICES = ["mine", "theirs"]
+
+export const mergeDialog = createReducer(null, (builder) => {
+  builder
+    .addCase("OPEN_CONFLICT_DIALOG", (draft, { payload }) => ({
+      type: "conflict",
+      conflicts: payload.conflicts,
+      choices: payload.conflicts.map(() => null),
+      pending: payload.pending,
+    }))
+    .addCase("SET_CONFLICT_CHOICE", (draft, { payload }) => {
+      const { index, choice } = payload
+      if (
+        draft?.type === "conflict" &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < draft.choices.length &&
+        CHOICES.includes(choice)
+      ) {
+        draft.choices[index] = choice
+      }
+    })
+    .addCase("OPEN_FALLBACK_DIALOG", (draft, { payload }) => ({
+      type: "fallback",
+      changes: payload.changes,
+      json: payload.json,
+      stored: payload.stored,
+    }))
+    .addCase("CLOSE_MERGE_DIALOG", () => null)
 })
 
 export const progress = createReducer({}, (builder) => {
