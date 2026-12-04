@@ -1,5 +1,25 @@
 import axios from "axios"
 
+export class MergeConflictError extends Error {
+  constructor(message = "Merge conflict", options) {
+    super(message, options)
+    this.name = "MergeConflictError"
+  }
+}
+
+function getResponseMessage(response) {
+  const { data } = response
+  if (typeof data === "string") {
+    return data
+  }
+  return typeof data?.message === "string" ? data.message : ""
+}
+
+export function isMergeConflict(error) {
+  const response = error?.response
+  return response?.status === 500 && getResponseMessage(response).startsWith("Merge conflict")
+}
+
 export default class AcmsApi {
   constructor(url, defaultBranch) {
     this.api = axios.create({ baseURL: url })
@@ -17,6 +37,11 @@ export default class AcmsApi {
     }
   }
 
+  // the head of the default branch with its commit hash, to detect changes made by others
+  async queryHead(configPath) {
+    return this.queryJson(configPath)
+  }
+
   async queryFiles(path, version = this.defaultBranch) {
     const response = await this.api.get(`${version}/${path}?listFiles=true`)
 
@@ -27,6 +52,13 @@ export default class AcmsApi {
   }
 
   async save(files, contentPath, version, updateBranch = this.defaultBranch) {
-    await this.api.put(`${version}/${contentPath}`, { files, updateBranch })
+    try {
+      await this.api.put(`${version}/${contentPath}`, { files, updateBranch })
+    } catch (error) {
+      if (isMergeConflict(error)) {
+        throw new MergeConflictError(getResponseMessage(error.response), { cause: error })
+      }
+      throw error
+    }
   }
 }
