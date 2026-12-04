@@ -1,3 +1,5 @@
+import startCase from "lodash/startCase"
+
 export const PREVIEW_LIMIT = 200
 
 /*
@@ -13,8 +15,9 @@ export function truncateValue(value, limit = PREVIEW_LIMIT) {
   return { text: isTruncated ? `${fullText.slice(0, limit)}…` : fullText, fullText, isTruncated }
 }
 
+// "a / name" becomes "A › Name", the way the page shows ids
 export function formatPath(path) {
-  return path.join(" / ")
+  return path.map((key) => startCase(key)).join(" › ")
 }
 
 function toText(value) {

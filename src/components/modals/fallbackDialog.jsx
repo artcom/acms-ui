@@ -30,10 +30,7 @@ export default function FallbackDialog() {
         <Modal.Title>Your changes were not saved</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <p>
-          Someone else changed this content, so your edits can&apos;t be combined with theirs. Your
-          edits are still on screen.
-        </p>
+        <p>These edits have no place to go any more. They are still on screen.</p>
         {isVisible && !mergeDialog.stored && (
           <Alert variant="warning">
             We couldn&apos;t keep a backup of your edits in this browser. Save or copy them now.
@@ -45,15 +42,17 @@ export default function FallbackDialog() {
               <tr>
                 <th>Item</th>
                 <th>Your edit</th>
+                <th>Why</th>
               </tr>
             </thead>
             <tbody>
-              {mergeDialog.changes.map(({ path, after }) => (
+              {mergeDialog.changes.map(({ path, after }, index) => (
                 <tr key={path.join("/")}>
                   <td>{formatPath(path)}</td>
                   <td>
                     <ValuePreview value={after} />
                   </td>
+                  <td>{mergeDialog.reasons?.[index]}</td>
                 </tr>
               ))}
             </tbody>

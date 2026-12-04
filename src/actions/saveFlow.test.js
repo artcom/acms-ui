@@ -410,6 +410,16 @@ describe("merge before saving with the real AcmsApi", () => {
     })
   })
 
+  it("explains why my changes could not be saved when the content moved", async () => {
+    const { server, acmsApi, store } = await setupLoaded()
+    await store.dispatch(setValue(["subtitle"], "Mine"))
+    server.pushCommit({ ...commitData(), config: { ...config, contentPath: "pages" } })
+
+    await store.dispatch(saveData(acmsApi, "config"))
+
+    expect(store.getState().mergeDialog.reasons).toEqual(["The content was moved to another place"])
+  })
+
   it.each([
     ["contentPath", { contentPath: "pages" }],
     ["templatesPath", { templatesPath: "types" }],
@@ -509,6 +519,16 @@ describe("merge before saving with the real AcmsApi", () => {
       await loaded.store.dispatch(saveData(loaded.acmsApi, "config"))
       return { ...loaded, before }
     }
+
+    it("names the reason per change in the fallback dialog", async () => {
+      const { store } = await saveUnmergeable()
+
+      expect(store.getState().mergeDialog.reasons).toEqual(
+        store
+          .getState()
+          .mergeDialog.changes.map(() => "Deleted by one of you, edited by the other"),
+      )
+    })
 
     it("opens the fallback dialog with my changes and keeps the state", async () => {
       const { server, store, before } = await saveUnmergeable()
@@ -629,6 +649,21 @@ describe("merge before saving with the real AcmsApi", () => {
       await store.dispatch(applyMerge(acmsApi, "config"))
 
       expectFallbackWithoutSaving(server, store, before)
+    })
+
+    it("names the dropped change as the reason when the template no longer allows it", async () => {
+      const { server, acmsApi, store } = await setupLoaded()
+      await store.dispatch(setValue(["title"], "Mine"))
+      await store.dispatch(setValue(["b"], newChild))
+      server.pushCommit(withoutItemChildren())
+      await store.dispatch(saveData(acmsApi, "config"))
+      store.dispatch({ type: "SET_CONFLICT_CHOICE", payload: { index: 0, choice: "mine" } })
+      await store.dispatch(applyMerge(acmsApi, "config"))
+
+      const { changes, reasons } = store.getState().mergeDialog
+      expect(reasons[changes.findIndex(({ path }) => path[0] === "b")]).toBe(
+        "This value is no longer allowed",
+      )
     })
   })
 

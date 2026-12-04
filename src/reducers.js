@@ -159,6 +159,7 @@ export const mergeDialog = createReducer(null, (builder) => {
       changes: payload.changes,
       json: payload.json,
       stored: payload.stored,
+      reasons: payload.reasons,
     }))
     .addCase("CLOSE_MERGE_DIALOG", () => null)
 })

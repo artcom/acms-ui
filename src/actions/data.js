@@ -14,6 +14,11 @@ import { showError } from "./error"
 import { MergeConflictError } from "../apis/acmsApi"
 import resolveConfig from "../resolveConfig"
 import { resolveTemplates, fixContentTree } from "../utils/content"
+import {
+  reasonsForDropped,
+  reasonsForMovedContent,
+  reasonsForUnmergeable,
+} from "../utils/changeReasons"
 import { toFiles } from "../utils/files"
 import { listLocalChanges } from "../utils/localChanges"
 import { applyChoices, finalizeMerge, prepareMerge } from "../utils/saveMerge"
@@ -76,7 +81,7 @@ export function searchData(search) {
 
 const MAX_SAVE_ATTEMPTS = 3
 const SAVE_ERROR = "Failed to save Data"
-export const MERGE_NOTICE = "Saved. Changes from other users are included."
+export const MERGE_NOTICE = "Saved. Changes made by other users were added."
 
 // outcomes of the head check before a PUT
 const HEAD_UNCHANGED = "unchanged"
@@ -210,15 +215,12 @@ async function mergeWithHead(acmsApi, acmsConfigPath, dispatch, getState) {
       if (getChangedContent(state) === changedContent) {
         dispatch(updateData(headConfig, headContent, head))
       } else {
-        openFallbackDialog(
-          dispatch,
-          state,
-          listLocalChanges(originalContent, getChangedContent(state)),
-        )
+        const editedChanges = listLocalChanges(originalContent, getChangedContent(state))
+        openFallbackDialog(dispatch, state, editedChanges, reasonsForMovedContent(editedChanges))
       }
       return SAVE_STOPPED
     }
-    openFallbackDialog(dispatch, loadedState, changes)
+    openFallbackDialog(dispatch, loadedState, changes, reasonsForMovedContent(changes))
     return SAVE_STOPPED
   }
 
@@ -238,7 +240,7 @@ async function mergeWithHead(acmsApi, acmsConfigPath, dispatch, getState) {
   })
 
   if (unmergeable.length > 0) {
-    openFallbackDialog(dispatch, state, changes)
+    openFallbackDialog(dispatch, state, changes, reasonsForUnmergeable(changes, unmergeable))
     return SAVE_STOPPED
   }
 
@@ -258,7 +260,7 @@ function finishMerge(dispatch, state, merged, { head, theirs, changes }) {
   const { content, dropped } = finalizeMerge(merged, theirs.templates, changes)
 
   if (dropped.length > 0) {
-    openFallbackDialog(dispatch, state, changes)
+    openFallbackDialog(dispatch, state, changes, reasonsForDropped(changes, dropped))
     return SAVE_STOPPED
   }
 
@@ -276,12 +278,12 @@ function finishMerge(dispatch, state, merged, { head, theirs, changes }) {
 }
 
 // the copy is stored before the dialog opens, so my changes survive a reload from the dialog
-function openFallbackDialog(dispatch, state, changes) {
+function openFallbackDialog(dispatch, state, changes, reasons) {
   const contentPath = getContentPath(state)
   const json = toExportJson({ contentPath, version: getVersion(state), changes })
   const stored = storeUnsavedChanges(getLocalStorage(), unsavedChangesKey(contentPath), json)
 
-  dispatch({ type: "OPEN_FALLBACK_DIALOG", payload: { changes, json, stored } })
+  dispatch({ type: "OPEN_FALLBACK_DIALOG", payload: { changes, json, stored, reasons } })
 }
 
 // reading localStorage throws when the browser blocks storage

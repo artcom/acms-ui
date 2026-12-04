@@ -2,9 +2,9 @@ import { useContext } from "react"
 import { useDispatch, useSelector } from "react-redux"
 
 import Button from "react-bootstrap/Button"
-import Form from "react-bootstrap/Form"
+import Col from "react-bootstrap/Col"
 import Modal from "react-bootstrap/Modal"
-import Table from "react-bootstrap/Table"
+import Row from "react-bootstrap/Row"
 
 import { applyMerge, cancelMerge } from "../../actions/data"
 import { ApiContext } from "../../index"
@@ -17,9 +17,9 @@ import {
 } from "../../selectors"
 import { formatPath } from "../../utils/valuePreview"
 import { toExportJson } from "../../utils/unsavedChanges"
+import ChoiceCard from "./choiceCard"
 import ExportButtons from "./exportButtons"
 import placeBelowHeader from "./placeBelowHeader"
-import ValuePreview from "./valuePreview"
 
 export default function ConflictDialog() {
   const dispatch = useDispatch()
@@ -32,6 +32,7 @@ export default function ConflictDialog() {
   const version = useSelector(getVersion)
 
   const isVisible = mergeDialog?.type === "conflict"
+  const decided = rows.filter(({ choice }) => choice).length
   const json = isVisible
     ? toExportJson({ contentPath, version, changes: mergeDialog.pending.changes })
     : ""
@@ -48,48 +49,33 @@ export default function ConflictDialog() {
       </Modal.Header>
       <Modal.Body>
         <p>Pick which version to keep for each item.</p>
-        <Table>
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>Yours</th>
-              <th>Theirs</th>
-              <th>Keep</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ index, path, mine, theirs, choice }) => (
-              <tr key={index}>
-                <td>{formatPath(path)}</td>
-                <td>
-                  <ValuePreview value={mine} />
-                </td>
-                <td>
-                  <ValuePreview value={theirs} />
-                </td>
-                <td>
-                  {["mine", "theirs"].map((option) => (
-                    <Form.Check
-                      key={option}
-                      type="radio"
-                      name={`conflict-${index}`}
-                      label={option === "mine" ? "Yours" : "Theirs"}
-                      checked={choice === option}
-                      onChange={() =>
-                        dispatch({
-                          type: "SET_CONFLICT_CHOICE",
-                          payload: { index, choice: option },
-                        })
-                      }
-                    />
-                  ))}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+        {rows.map(({ index, path, mine, theirs, choice }) => (
+          <div key={index} className="mb-4" role="radiogroup" aria-label={formatPath(path)}>
+            <div className="fw-semibold mb-2">{formatPath(path)}</div>
+            <Row xs={1} md={2} className="g-3">
+              {[
+                ["mine", "Your version", mine],
+                ["theirs", "Their version", theirs],
+              ].map(([option, label, value]) => (
+                <Col key={option}>
+                  <ChoiceCard
+                    label={label}
+                    value={value}
+                    selected={choice === option}
+                    onSelect={() =>
+                      dispatch({ type: "SET_CONFLICT_CHOICE", payload: { index, choice: option } })
+                    }
+                  />
+                </Col>
+              ))}
+            </Row>
+          </div>
+        ))}
       </Modal.Body>
       <Modal.Footer>
+        <span className="me-auto text-muted">
+          {decided} of {rows.length} decided
+        </span>
         <ExportButtons json={json} withCopy={false} />
         <Button variant="secondary" onClick={() => dispatch(cancelMerge())}>
           Back to editing

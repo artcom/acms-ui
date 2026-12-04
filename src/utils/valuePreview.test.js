@@ -57,8 +57,8 @@ describe("truncateValue", () => {
 })
 
 describe("formatPath", () => {
-  it("joins the path segments", () => {
-    expect(formatPath(["players", "alice", "name"])).toBe("players / alice / name")
+  it("shows the path segments the way the page shows ids", () => {
+    expect(formatPath(["players", "alice", "firstName"])).toBe("Players › Alice › First Name")
   })
 
   it("returns an empty string for the root", () => {
