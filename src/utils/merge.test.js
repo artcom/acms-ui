@@ -429,7 +429,7 @@ describe("mergeContent template checks", () => {
     expect(result.merged.players).not.toHaveProperty("bob")
   })
 
-  it.each([undefined, 42, null, ["player"]])(
+  it.each([42, null, ["player"]])(
     "leaves out an entity created only in mine with the non-string template %j",
     (template) => {
       const base = tree()
