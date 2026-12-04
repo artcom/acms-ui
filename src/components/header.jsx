@@ -14,7 +14,7 @@ import { ApiContext } from "../index"
 import SearchForm from "./searchForm"
 import { saveData } from "../actions/data"
 import { fromPath } from "../utils/hash"
-import { getPathNames, selectTemplateId, selectAllSiblingTemplates } from "../selectors"
+import { getPathNames, getVersion, selectTemplateId, selectAllSiblingTemplates } from "../selectors"
 
 import { House } from "react-bootstrap-icons"
 
@@ -43,7 +43,19 @@ const StyledButtonGroup = styled(ButtonGroup)`
 const SaveButton = styled(Button)`
   width: 100px;
   flex: 1 0 auto;
+  border-radius: 0;
+  margin-left: calc(-1 * var(--bs-border-width));
 `
+
+// A disabled button swallows hover, so the tooltip sits on the wrapper.
+const SaveWrapper = styled.span`
+  display: flex;
+  flex: 1 0 auto;
+`
+
+const SAVE_UNAVAILABLE_REASON_ID = "save-unavailable-reason"
+const SAVE_UNAVAILABLE_REASON =
+  "Saving needs the Git-Commit-Hash header from acms-api (SET_CORS_HEADERS=true on another origin)"
 
 const HomeButton = styled(Button)`
   display: flex;
@@ -70,6 +82,7 @@ const Header = () => {
   const context = useContext(ApiContext)
   const templateId = useSelector(selectTemplateId)
   const siblingTemplates = useSelector(selectAllSiblingTemplates)
+  const version = useSelector(getVersion)
 
   return (
     <Navbar sticky="top" bg="light" variant="light" className={"flex-column mb-2"}>
@@ -108,12 +121,20 @@ const Header = () => {
                 </Template>
               )}
             </StyledBreadcrumb>
-            <SaveButton
-              disabled={!hasChanged || isSaving}
-              onClick={() => dispatch(saveData(context.acmsApi, acmsConfigPath))}
-            >
-              {config.saveLabel}
-            </SaveButton>
+            <SaveWrapper title={version ? undefined : SAVE_UNAVAILABLE_REASON}>
+              <SaveButton
+                disabled={!hasChanged || isSaving || !version}
+                aria-describedby={version ? undefined : SAVE_UNAVAILABLE_REASON_ID}
+                onClick={() => dispatch(saveData(context.acmsApi, acmsConfigPath))}
+              >
+                {config.saveLabel}
+              </SaveButton>
+              {!version && (
+                <span id={SAVE_UNAVAILABLE_REASON_ID} className="visually-hidden">
+                  {SAVE_UNAVAILABLE_REASON}
+                </span>
+              )}
+            </SaveWrapper>
             <SearchForm />
           </StyledButtonGroup>
         </Col>

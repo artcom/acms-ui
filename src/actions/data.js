@@ -16,8 +16,8 @@ export function loadData(acmsApi, acmsConfigPath) {
     try {
       const { data: config, version: commit } = await acmsApi.queryJson(acmsConfigPath)
 
-      // load everything from the same commit, falls back to the default branch if the API
-      // does not expose the commit hash
+      // load everything from the same commit, only falls back to the default branch if the API
+      // does not expose the commit hash (read-only then, saving needs the hash)
       const [{ data: unresolvedTemplates }, { data: originalContent }, { data: contentFiles }] =
         await Promise.all([
           acmsApi.queryFiles(config.templatesPath, commit),
@@ -41,7 +41,7 @@ export function loadData(acmsApi, acmsConfigPath) {
           changedContent,
           contentFiles,
           templates,
-          version: acmsApi.defaultBranch,
+          version: commit ?? null,
         },
       })
     } catch (error) {
@@ -135,6 +135,17 @@ export function saveData(acmsApi, acmsConfigPath) {
     const templates = selectTemplates(state)
     const contentPath = getContentPath(state)
     const originalFiles = getContentFiles(state)
+
+    if (!version) {
+      dispatch(
+        showError(
+          "Failed to save Data",
+          "Saving needs the commit hash of the loaded content. acms-api must send and expose the " +
+            "Git-Commit-Hash header; set SET_CORS_HEADERS=true if the UI runs on another origin.",
+        ),
+      )
+      return
+    }
 
     try {
       dispatch({ type: "START_SAVING" })

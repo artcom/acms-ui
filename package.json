@@ -9,7 +9,8 @@
     "format": "prettier --write .",
     "build": "vite build",
     "start": "vite",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",
@@ -40,6 +41,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^16.5.0",
     "prettier": "^3.10.2",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitest": "~3.2.0"
   }
 }

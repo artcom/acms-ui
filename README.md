@@ -13,6 +13,10 @@ Copy `config.json.template` into `/public/config.json` and change values accordi
 `acmsConfigPath`: Relative directory path inside the [`acms-config`](https://github.com/artcom/acms-config) to the ACMS UI configuration JSON file (usually `acmsConfig`, see below).  
 `defaultBranch`: The default Git branch used for reading and writing content, default: `"main"`. **Breaking change:** this used to default to `"master"` — existing deployments relying on the old default must explicitly set `"defaultBranch": "master"` in their `config.json`.
 
+### Commit hash
+
+The ACMS UI loads all content from one commit and saves on top of that commit. For this, `acms-api` must send the `Git-Commit-Hash` response header. If the UI runs on another origin than `acms-api`, set `SET_CORS_HEADERS=true` so the browser may read the header. Without the header the content can still be viewed, but Save is disabled.
+
 ### ACMS UI Configuration file
 
 Create a configuration file (e.g. `acmsConfig.json`) inside the [`acms-config`](https://github.com/artcom/acms-config) repo:
@@ -336,6 +340,5 @@ If several values should be considered you can use the `IN` and `LIST` operator:
 
 ## Future Improvements
 
-- **Save on top of the loaded commit.** The ACMS UI sends the default branch name as parent version when saving. The ACMS API then writes on top of the latest commit of the branch and does not merge. Changes committed by others after the content was loaded are overwritten without a conflict. Using the commit hash of the loaded content as parent version would make the API merge the changes or report a conflict.
 - **Keep split entries without a template intact.** If an entry without a `template` key is stored partly in the file of its parent and partly in its own files, only its own files are written back and the part inside the parent file is lost.
 - **Write only changed files.** The ACMS API deletes the whole content directory on every save. Sending only changed files and an explicit list of deletions would keep untouched files and formatting.
