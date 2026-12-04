@@ -1,0 +1,165 @@
+import isEqual from "lodash/isEqual"
+import isPlainObject from "lodash/isPlainObject"
+import uniq from "lodash/uniq"
+import * as utils from "./index"
+
+export const UNMERGEABLE_REASONS = Object.freeze({
+  createdOnBothSides: "createdOnBothSides",
+  deletedAndChanged: "deletedAndChanged",
+  fieldNotInTemplate: "fieldNotInTemplate",
+  templateChanged: "templateChanged",
+})
+
+/*
+  Merges the local edits (`mine`, made on top of `base`) onto newer content (`theirs`), field by
+  field. Templates are always resolved from `theirs`.
+
+  Returns `{ merged, conflicts, unmergeable }`:
+  - `conflicts`: `[{ path, mine, theirs }]` for values changed differently on both sides,
+    `merged` keeps theirs' value there
+  - `unmergeable`: `[{ path, reason }]` for structural clashes, `merged` keeps theirs' subtree there
+
+  A value of `undefined` means absent. The inputs are never written to; unchanged subtrees of
+  `merged` are shared with them by reference.
+*/
+export function mergeContent({ base, mine, theirs, templates }) {
+  const context = { templates, conflicts: [], unmergeable: [] }
+  const merged = mergeEntity(base, mine, theirs, [], context)
+
+  return { merged, conflicts: context.conflicts, unmergeable: context.unmergeable }
+}
+
+function mergeEntity(base, mine, theirs, path, context) {
+  if (isEqual(mine, base)) {
+    return theirs
+  }
+
+  if (base === undefined && theirs === undefined) {
+    return mine
+  }
+
+  if (mine === undefined && isEqual(theirs, base)) {
+    return undefined
+  }
+
+  if (isEqual(mine, theirs)) {
+    return mine
+  }
+
+  if (base === undefined) {
+    return unmergeable(UNMERGEABLE_REASONS.createdOnBothSides, theirs, path, context)
+  }
+
+  if (mine === undefined || theirs === undefined) {
+    return unmergeable(UNMERGEABLE_REASONS.deletedAndChanged, theirs, path, context)
+  }
+
+  if (!isPlainObject(mine) || !isPlainObject(theirs) || mine.template !== theirs.template) {
+    return unmergeable(UNMERGEABLE_REASONS.templateChanged, theirs, path, context)
+  }
+
+  return mergeEntries(isPlainObject(base) ? base : {}, mine, theirs, path, context)
+}
+
+function mergeEntries(base, mine, theirs, path, context) {
+  const { fields } = utils.getTemplate(theirs.template, context.templates)
+  const keys = uniq([...Object.keys(theirs), ...Object.keys(mine), ...Object.keys(base)])
+  const merged = {}
+
+  keys.forEach((key) => {
+    const value =
+      key === "template"
+        ? theirs.template
+        : mergeEntry(
+            fields.find(({ id }) => id === key),
+            base[key],
+            mine[key],
+            theirs[key],
+            [...path, key],
+            context,
+          )
+
+    if (value !== undefined) {
+      merged[key] = value
+    }
+  })
+
+  return merged
+}
+
+function mergeEntry(field, base, mine, theirs, path, context) {
+  const values = [base, mine, theirs]
+
+  if (field && utils.isLocalizedField(field)) {
+    return mergeLocalizedField(base, mine, theirs, path, context)
+  }
+
+  if (field) {
+    return mergeValue(base, mine, theirs, path, context)
+  }
+
+  if (values.some((value) => isPlainObject(value) && value.template !== undefined)) {
+    return mergeEntity(base, mine, theirs, path, context)
+  }
+
+  if (values.some(utils.isUntemplatedEntry)) {
+    return mergeValue(base, mine, theirs, path, context)
+  }
+
+  if (isEqual(mine, base)) {
+    return theirs
+  }
+
+  return unmergeable(UNMERGEABLE_REASONS.fieldNotInTemplate, theirs, path, context)
+}
+
+function mergeLocalizedField(base, mine, theirs, path, context) {
+  const resolved = resolveValue(base, mine, theirs)
+  if (resolved) {
+    return resolved.value
+  }
+
+  if (![base, mine, theirs].every(isPlainObject)) {
+    return conflict(mine, theirs, path, context)
+  }
+
+  const locales = uniq([...Object.keys(theirs), ...Object.keys(mine), ...Object.keys(base)])
+  const merged = {}
+
+  locales.forEach((locale) => {
+    const value = mergeValue(base[locale], mine[locale], theirs[locale], [...path, locale], context)
+
+    if (value !== undefined) {
+      merged[locale] = value
+    }
+  })
+
+  return merged
+}
+
+function mergeValue(base, mine, theirs, path, context) {
+  const resolved = resolveValue(base, mine, theirs)
+  return resolved ? resolved.value : conflict(mine, theirs, path, context)
+}
+
+function resolveValue(base, mine, theirs) {
+  if (isEqual(mine, base)) {
+    return { value: theirs }
+  }
+
+  if (isEqual(theirs, base) || isEqual(mine, theirs)) {
+    return { value: mine }
+  }
+
+  return null
+}
+
+function conflict(mine, theirs, path, context) {
+  context.conflicts.push({ path, mine, theirs })
+  return theirs
+}
+
+function unmergeable(reason, theirs, path, context) {
+  context.unmergeable.push({ path, reason })
+  return theirs
+}
