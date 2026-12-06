@@ -19,7 +19,7 @@ function getResponseMessage(response) {
 
 export function isMergeConflict(error) {
   const response = error?.response
-  return response?.status === 500 && getResponseMessage(response).startsWith("Merge conflict")
+  return response?.status === 409 && getResponseMessage(response).startsWith("Merge conflict")
 }
 
 export default class AcmsApi {

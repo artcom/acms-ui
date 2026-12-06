@@ -236,7 +236,7 @@ async function setupLoaded() {
   return { server, acmsApi, store }
 }
 
-const mergeConflict = (data = "Merge conflict: content changed") => httpError(500, data)
+const mergeConflict = (data = "Merge conflict: content changed") => httpError(409, data)
 const actionTypes = () =>
   events.filter((event) => typeof event === "object").map(({ type }) => type)
 const actionOf = (type) => events.find((event) => event.type === type)
@@ -752,6 +752,27 @@ describe("merge before saving with the real AcmsApi", () => {
       expect(store.getState().flash).toBeNull()
     })
 
+    it("saves after a 409 Merge conflict and a merge from the new head", async () => {
+      const { server, acmsApi, store } = await setupLoaded()
+      await store.dispatch(setValue(["subtitle"], "Mine"))
+      server.onPut = vi.fn().mockImplementationOnce(() => {
+        server.pushCommit(commitData({ title: "Theirs" }))
+        throw httpError(409, "Merge conflict: content changed")
+      })
+
+      await store.dispatch(saveData(acmsApi, "config"))
+
+      expect(putUrls(server)).toEqual(["hash1/content", "hash2/content"])
+      expect(putFiles(server, 1)).toMatchObject({ index: { title: "Theirs", subtitle: "Mine" } })
+      expect(actionTypes()).toContain("MERGE_DATA")
+      const secondPutOrder = server.put.mock.invocationCallOrder[1]
+      const getsAfterSecondPut = getUrls(server).filter(
+        (url, index) => server.get.mock.invocationCallOrder[index] > secondPutOrder,
+      )
+      expect(getsAfterSecondPut).toContain(`${BRANCH}/config`)
+      expect(store.getState().flash).toBeNull()
+    })
+
     it("gives up after 3 PUTs and keeps the state", async () => {
       const { server, acmsApi, store } = await setupLoaded()
       await store.dispatch(setValue(["subtitle"], "Mine"))
@@ -794,7 +815,8 @@ describe("merge before saving with the real AcmsApi", () => {
   it.each([
     ["500 with another message", httpError(500, "Internal Server Error")],
     ["500 with another message object", httpError(500, { message: "Disk full" })],
-    ["409 with a merge conflict message", httpError(409, "Merge conflict")],
+    ["409 Outdated client", httpError(409, "Outdated client: reload the page")],
+    ["500 with a merge conflict message", httpError(500, "Merge conflict")],
     ["a network error", new Error("Network Error")],
   ])("does not retry on %s", async (name, error) => {
     const { server, acmsApi, store } = await setupLoaded()
