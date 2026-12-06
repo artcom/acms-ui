@@ -765,6 +765,11 @@ describe("merge before saving with the real AcmsApi", () => {
       expect(putUrls(server)).toEqual(["hash1/content", "hash2/content"])
       expect(putFiles(server, 1)).toMatchObject({ index: { title: "Theirs", subtitle: "Mine" } })
       expect(actionTypes()).toContain("MERGE_DATA")
+      const secondPutOrder = server.put.mock.invocationCallOrder[1]
+      const getsAfterSecondPut = getUrls(server).filter(
+        (url, index) => server.get.mock.invocationCallOrder[index] > secondPutOrder,
+      )
+      expect(getsAfterSecondPut).toContain(`${BRANCH}/config`)
       expect(store.getState().flash).toBeNull()
     })
 
