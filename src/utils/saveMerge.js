@@ -2,7 +2,8 @@ import isEqual from "lodash/isEqual"
 import isPlainObject from "lodash/isPlainObject"
 import * as utils from "./index"
 import { fixContentTree } from "./content"
-import { listLocalChanges } from "./localChanges"
+import { isPrefix } from "./changeReasons"
+import { isEntity, listLocalChanges } from "./localChanges"
 import { UNMERGEABLE_REASONS, mergeContent } from "./merge"
 
 export const CHOICES = Object.freeze({ mine: "mine", theirs: "theirs" })
@@ -63,14 +64,6 @@ function findDeletedFields(changes, original, theirsOriginal) {
       )
     })
     .map(({ path }) => ({ path, reason: UNMERGEABLE_REASONS.deletedAndChanged }))
-}
-
-function isEntity(value) {
-  return isPlainObject(value) && !utils.isUntemplatedEntry(value)
-}
-
-function isPrefix(prefix, path) {
-  return prefix.length <= path.length && prefix.every((key, index) => key === path[index])
 }
 
 /*

@@ -35,6 +35,7 @@ function collectChanges(base, mine, path, changes) {
   }
 }
 
-function isEntity(value) {
+// a plain object with a template; localized values and other untemplated objects are not
+export function isEntity(value) {
   return isPlainObject(value) && !utils.isUntemplatedEntry(value)
 }
