@@ -121,6 +121,162 @@ describe("prepareMerge", () => {
   })
 })
 
+describe("prepareMerge with a field deleted by them", () => {
+  const fieldTemplates = deepFreeze({
+    root: {
+      fields: [
+        { id: "title", type: "string" },
+        { id: "flag", type: "boolean" },
+        { id: "mode", type: "enum", values: [{ value: "a" }, { value: "b" }] },
+        { id: "count", type: "number" },
+        { id: "label", type: "string", localization: ["en", "de"] },
+      ],
+      children: ["item"],
+    },
+    item: { fields: [{ id: "name", type: "string" }] },
+  })
+
+  function root(overrides = {}) {
+    return {
+      template: "root",
+      title: "Title",
+      flag: false,
+      mode: "a",
+      count: 0,
+      label: { en: "Hi", de: "Hallo" },
+      ...overrides,
+    }
+  }
+
+  const without = (key, value = root()) => {
+    const { [key]: removed, ...rest } = value
+    expect(removed).not.toBeUndefined()
+    return rest
+  }
+
+  function prepareFields({ original, changed, theirsOriginal }) {
+    const inputs = { original, changed, theirsOriginal }
+    const snapshots = structuredClone(inputs)
+    deepFreeze(inputs)
+    const result = prepareMerge({
+      ...inputs,
+      templates: fieldTemplates,
+      theirTemplates: fieldTemplates,
+    })
+    expect(structuredClone(inputs)).toEqual(snapshots)
+    return result
+  }
+
+  const deleted = (path) => [{ path, reason: UNMERGEABLE_REASONS.deletedAndChanged }]
+
+  it.each([
+    ["string", "title", "Mine"],
+    ["boolean", "flag", true],
+    ["enum", "mode", "b"],
+    ["number", "count", 5],
+    ["localized", "label", { en: "Mine", de: "Hallo" }],
+  ])("reports an edited %s field as deleted and changed", (name, key, value) => {
+    const original = root()
+    const changed = root({ [key]: value })
+
+    const result = prepareFields({ original, changed, theirsOriginal: without(key) })
+
+    expect(result.unmergeable).toEqual(deleted([key]))
+    expect(result.changes).toEqual([{ path: [key], before: original[key], after: value }])
+  })
+
+  it("reports the deletion when my new value equals the template default", () => {
+    const original = root({ flag: true })
+    const changed = root({ flag: false })
+
+    const result = prepareFields({ original, changed, theirsOriginal: without("flag", original) })
+
+    expect(result.unmergeable).toEqual(deleted(["flag"]))
+  })
+
+  it("reports the deletion when my old value equals the template default", () => {
+    const original = root({ flag: false })
+    const changed = root({ flag: true })
+
+    const result = prepareFields({ original, changed, theirsOriginal: without("flag", original) })
+
+    expect(result.unmergeable).toEqual(deleted(["flag"]))
+  })
+
+  it("reports a deleted field of a nested entity at its path", () => {
+    const item = { template: "item", name: "A" }
+    const original = root({ a: item })
+    const changed = root({ a: { ...item, name: "Mine" } })
+
+    const result = prepareFields({
+      original,
+      changed,
+      theirsOriginal: root({ a: { template: "item" } }),
+    })
+
+    expect(result.unmergeable).toEqual(deleted(["a", "name"]))
+  })
+
+  it("merges silently when I changed only another field", () => {
+    const original = root()
+    const changed = root({ title: "Mine" })
+
+    const result = prepareFields({ original, changed, theirsOriginal: without("flag") })
+
+    expect(result.unmergeable).toEqual([])
+    expect(result.conflicts).toEqual([])
+    expect(result.merged).toEqual(root({ title: "Mine", flag: false }))
+  })
+
+  it("adds no entry when the field is absent in the raw original and in theirs", () => {
+    const original = without("flag")
+    const changed = root({ flag: true })
+
+    const result = prepareFields({ original, changed, theirsOriginal: original })
+
+    expect(result.unmergeable).toEqual([])
+    expect(result.merged.flag).toBe(true)
+  })
+
+  it("reports a conflict when both sides changed the field differently", () => {
+    const original = root()
+    const changed = root({ title: "Mine" })
+
+    const result = prepareFields({
+      original,
+      changed,
+      theirsOriginal: root({ title: "Theirs" }),
+    })
+
+    expect(result.unmergeable).toEqual([])
+    expect(result.conflicts).toEqual([{ path: ["title"], mine: "Mine", theirs: "Theirs" }])
+  })
+
+  it("merges a field only they changed", () => {
+    const original = root()
+
+    const result = prepareFields({
+      original,
+      changed: original,
+      theirsOriginal: root({ title: "Theirs" }),
+    })
+
+    expect(result.unmergeable).toEqual([])
+    expect(result.conflicts).toEqual([])
+    expect(result.merged.title).toBe("Theirs")
+  })
+
+  it("keeps one entry for a deleted entity", () => {
+    const item = { template: "item", name: "A" }
+    const original = root({ a: item })
+    const changed = root({ a: { ...item, name: "Mine" } })
+
+    const result = prepareFields({ original, changed, theirsOriginal: root() })
+
+    expect(result.unmergeable).toEqual(deleted(["a"]))
+  })
+})
+
 describe("applyChoices", () => {
   const conflicts = deepFreeze([
     { path: ["players", "alice", "name"], mine: "Mine", theirs: "Theirs" },
