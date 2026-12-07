@@ -12,7 +12,7 @@ export const REASON_DROPPED = "This value is no longer allowed"
 export const REASON_MOVED = "The content was moved to another place"
 export const REASON_FINE = "Not saved because of another item"
 
-const isPrefix = (prefix, path) =>
+export const isPrefix = (prefix, path) =>
   prefix.length <= path.length && prefix.every((k, i) => k === path[i])
 
 /*

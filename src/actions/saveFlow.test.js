@@ -629,6 +629,35 @@ describe("merge before saving with the real AcmsApi", () => {
     })
   })
 
+  describe("when someone else deleted a field I edited", () => {
+    async function saveDeletedField() {
+      const loaded = await setupLoaded()
+      await loaded.store.dispatch(setValue(["a", "name"], "Mine"))
+      loaded.server.pushCommit({
+        ...commitData(),
+        content: content({ a: { template: "item" } }),
+      })
+      const before = loaded.store.getState()
+      await loaded.store.dispatch(saveData(loaded.acmsApi, "config"))
+      return { ...loaded, before }
+    }
+
+    it("opens the fallback dialog with the reason and does not save", async () => {
+      const { server, store, before } = await saveDeletedField()
+
+      const state = store.getState()
+      expect(state.mergeDialog).toMatchObject({
+        type: "fallback",
+        changes: [{ path: ["a", "name"], before: "A", after: "Mine" }],
+      })
+      expect(state.mergeDialog.reasons).toEqual(["Someone else deleted this, and you edited it"])
+      expect(state.originalContent).toBe(before.originalContent)
+      expect(state.changedContent).toBe(before.changedContent)
+      expect(state.version).toBe("hash1")
+      expect(server.put).not.toHaveBeenCalled()
+    })
+  })
+
   describe("when their templates would drop my change", () => {
     const newChild = { template: "item", name: "New" }
     const withoutItemChildren = () => ({
